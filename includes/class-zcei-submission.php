@@ -319,8 +319,13 @@ class ZCEI_Submission {
 				return is_numeric( $number ) ? (float) $number : null;
 
 			case 'date':
-				$timestamp = strtotime( is_array( $value ) ? reset( $value ) : $value );
-				return false === $timestamp ? ( is_array( $value ) ? reset( $value ) : $value ) : gmdate( 'Y-m-d', $timestamp );
+				$text = is_array( $value ) ? reset( $value ) : $value;
+				try {
+					$date = new DateTimeImmutable( $text, wp_timezone() );
+					return $date->format( 'Y-m-d' );
+				} catch ( Exception $e ) {
+					return $text;
+				}
 
 			case 'datetime':
 				$text = is_array( $value ) ? reset( $value ) : $value;
@@ -390,12 +395,17 @@ class ZCEI_Submission {
 		}
 
 		$record_id = $result['id'];
+		$tags_ok   = false;
+		$note_ok   = false;
+		$attached  = 0;
 
 		if ( ! empty( $request['tags'] ) ) {
 			$tag_result = $api->add_tags( $request['module'], $record_id, $request['tags'] );
 			if ( is_wp_error( $tag_result ) ) {
 				/* translators: %s: error message */
 				$warnings[] = sprintf( __( 'Tags not added: %s', 'zoho-crm-elementor' ), $tag_result->get_error_message() );
+			} else {
+				$tags_ok = true;
 			}
 		}
 
@@ -404,6 +414,8 @@ class ZCEI_Submission {
 			if ( is_wp_error( $note_result ) ) {
 				/* translators: %s: error message */
 				$warnings[] = sprintf( __( 'Note not added: %s', 'zoho-crm-elementor' ), $note_result->get_error_message() );
+			} else {
+				$note_ok = true;
 			}
 		}
 
@@ -412,19 +424,20 @@ class ZCEI_Submission {
 			if ( is_wp_error( $file_result ) ) {
 				/* translators: 1: file name, 2: error message */
 				$warnings[] = sprintf( __( 'Attachment %1$s not uploaded: %2$s', 'zoho-crm-elementor' ), $file['name'], $file_result->get_error_message() );
+			} else {
+				++$attached;
 			}
 		}
 
 		$action  = 'update' === $result['action'] ? __( 'Updated existing record', 'zoho-crm-elementor' ) : __( 'Created record', 'zoho-crm-elementor' );
 		$details = array();
-		if ( ! empty( $request['tags'] ) && ! preg_grep( '/^Tags not added/', $warnings ) ) {
+		if ( $tags_ok ) {
 			/* translators: %s: comma-separated tags */
 			$details[] = sprintf( __( 'tags: %s', 'zoho-crm-elementor' ), implode( ', ', $request['tags'] ) );
 		}
-		if ( ! empty( $request['note'] ) && ! preg_grep( '/^Note not added/', $warnings ) ) {
+		if ( $note_ok ) {
 			$details[] = __( 'note added', 'zoho-crm-elementor' );
 		}
-		$attached = count( (array) $request['attachments'] ) - count( preg_grep( '/^Attachment /', $warnings ) );
 		if ( $attached > 0 ) {
 			/* translators: %d: number of files */
 			$details[] = sprintf( _n( '%d file attached', '%d files attached', $attached, 'zoho-crm-elementor' ), $attached );

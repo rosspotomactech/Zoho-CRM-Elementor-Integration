@@ -75,18 +75,20 @@ class ZCEI_Log {
 	public static function add( $entry ) {
 		global $wpdb;
 		$store_payloads = ! empty( ZCEI_API::settings()['log_payloads'] );
+		$status         = isset( $entry['status'] ) ? (string) $entry['status'] : 'error';
+		$keep_request   = $store_payloads || in_array( $status, array( 'error', 'warning' ), true );
 		$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 			self::table(),
 			array(
 				'created_at'    => gmdate( 'Y-m-d H:i:s' ),
-				'status'        => isset( $entry['status'] ) ? $entry['status'] : 'error',
+				'status'        => $status,
 				'form_name'     => isset( $entry['form_name'] ) ? mb_substr( (string) $entry['form_name'], 0, 191 ) : '',
 				'post_id'       => isset( $entry['post_id'] ) ? (int) $entry['post_id'] : 0,
 				'module'        => isset( $entry['module'] ) ? (string) $entry['module'] : '',
 				'record_id'     => isset( $entry['record_id'] ) ? (string) $entry['record_id'] : '',
 				'record_action' => isset( $entry['record_action'] ) ? (string) $entry['record_action'] : '',
 				'message'       => isset( $entry['message'] ) ? (string) $entry['message'] : '',
-				'request'       => isset( $entry['request'] ) && ( $store_payloads || 'error' === $entry['status'] ) ? wp_json_encode( $entry['request'] ) : null,
+				'request'       => isset( $entry['request'] ) && $keep_request ? wp_json_encode( $entry['request'] ) : null,
 				'response'      => isset( $entry['response'] ) && $store_payloads ? wp_json_encode( $entry['response'] ) : null,
 			)
 		);
@@ -107,10 +109,11 @@ class ZCEI_Log {
 			$where   .= ' AND status = %s';
 			$params[] = $args['status'];
 		}
-		$table = self::table();
-		$total = (int) $wpdb->get_var( $params ? $wpdb->prepare( "SELECT COUNT(*) FROM {$table} WHERE {$where}", $params ) : "SELECT COUNT(*) FROM {$table} WHERE {$where}" ); // phpcs:ignore WordPress.DB
-		$params[] = (int) $args['per_page'];
-		$params[] = ( max( 1, (int) $args['page'] ) - 1 ) * (int) $args['per_page'];
+		$table    = self::table();
+		$per_page = max( 1, (int) $args['per_page'] );
+		$total    = (int) $wpdb->get_var( $params ? $wpdb->prepare( "SELECT COUNT(*) FROM {$table} WHERE {$where}", $params ) : "SELECT COUNT(*) FROM {$table} WHERE {$where}" ); // phpcs:ignore WordPress.DB
+		$params[] = $per_page;
+		$params[] = ( max( 1, (int) $args['page'] ) - 1 ) * $per_page;
 		$rows     = $wpdb->get_results( $wpdb->prepare( "SELECT id, created_at, status, form_name, post_id, module, record_id, record_action, message FROM {$table} WHERE {$where} ORDER BY id DESC LIMIT %d OFFSET %d", $params ), ARRAY_A ); // phpcs:ignore WordPress.DB
 		return array(
 			'total' => $total,

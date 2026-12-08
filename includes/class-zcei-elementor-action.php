@@ -14,6 +14,8 @@ class ZCEI_Elementor_Action extends Action_Base {
 
 	const NAME = 'zcei_zoho_crm';
 
+	private static $cached_options = null;
+
 	public function get_name() {
 		return self::NAME;
 	}
@@ -36,10 +38,14 @@ class ZCEI_Elementor_Action extends Action_Base {
 	}
 
 	/**
-	 * Zoho modules and their fields, loaded from the metadata cache (and from Zoho when an
-	 * editor opens the page with an empty cache).
+	 * Zoho modules and their fields, loaded from the metadata cache (and from Zoho for
+	 * priority modules when an editor opens the page with an empty cache).
 	 */
 	private function zoho_options() {
+		if ( null !== self::$cached_options ) {
+			return self::$cached_options;
+		}
+
 		$api     = new ZCEI_API();
 		$modules = $api->get_modules();
 
@@ -57,7 +63,8 @@ class ZCEI_Elementor_Action extends Action_Base {
 		$ordered  = array_merge( array_intersect( $priority, array_keys( $modules ) ), array_diff( array_keys( $modules ), $priority ) );
 
 		foreach ( $ordered as $module ) {
-			$fields = $api->get_fields( $module );
+			$cache_only = ! in_array( $module, $priority, true );
+			$fields     = $api->get_fields( $module, false, $cache_only );
 			if ( empty( $fields ) ) {
 				continue;
 			}
@@ -72,11 +79,12 @@ class ZCEI_Elementor_Action extends Action_Base {
 			);
 		}
 
-		return array(
+		self::$cached_options = array(
 			'modules' => $modules,
 			'groups'  => $groups,
 			'users'   => $api->get_users(),
 		);
+		return self::$cached_options;
 	}
 
 	public function register_settings_section( $widget ) {
@@ -274,7 +282,7 @@ class ZCEI_Elementor_Action extends Action_Base {
 						'form_field_id' => 'email',
 					),
 				),
-				'title_field' => '{{{ "_custom" === zoho_field ? zoho_field_custom : zoho_field }}} &larr; {{{ "form_field" === source ? form_field_id : ( "static" === source ? \'"\' + static_value + \'"\' : meta_key ) }}}',
+				'title_field' => '{{ "_custom" === zoho_field ? zoho_field_custom : zoho_field }} &larr; {{ "form_field" === source ? form_field_id : ( "static" === source ? \'"\' + static_value + \'"\' : meta_key ) }}',
 			)
 		);
 
@@ -310,7 +318,7 @@ class ZCEI_Elementor_Action extends Action_Base {
 				'label'       => __( 'Conditional tags', 'zoho-crm-elementor' ),
 				'type'        => Controls_Manager::REPEATER,
 				'fields'      => $tag_rules->get_controls(),
-				'title_field' => 'If {{{ field_id }}} {{{ operator.replace("_", " ") }}} {{{ value }}} &rarr; {{{ tags }}}',
+				'title_field' => 'If {{ field_id }} {{ ( operator || "" ).replace("_", " ") }} {{ value }} &rarr; {{ tags }}',
 				'description' => __( 'Adds tags when a field matches, e.g., when "role" equals "Teacher", add the "Teacher" tag. For checkboxes, "equals" matches when that option is one of the selections.', 'zoho-crm-elementor' ),
 			)
 		);
@@ -339,7 +347,7 @@ class ZCEI_Elementor_Action extends Action_Base {
 				'label'       => __( 'Conditions', 'zoho-crm-elementor' ),
 				'type'        => Controls_Manager::REPEATER,
 				'fields'      => $conditions->get_controls(),
-				'title_field' => '{{{ field_id }}} {{{ operator.replace("_", " ") }}} {{{ value }}}',
+				'title_field' => '{{ field_id }} {{ ( operator || "" ).replace("_", " ") }} {{ value }}',
 				'condition'   => array(
 					'zcei_condition_mode!' => 'always',
 				),

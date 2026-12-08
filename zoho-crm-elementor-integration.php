@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Zoho CRM Integration for Elementor Forms
  * Description: Sends Elementor Pro form submissions to Zoho CRM, with field mapping, duplicate handling, conditional tags, notes, file attachments and an activity log.
- * Version: 1.0.0
+ * Version: 1.0.1
  * Tested up to: 7.1.5
  * Requires at least: 6.0
  * Requires PHP: 7.4
@@ -16,7 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
 
-define( 'ZCEI_VERSION', '1.0.0' );
+define( 'ZCEI_VERSION', '1.0.1' );
 define( 'ZCEI_FILE', __FILE__ );
 define( 'ZCEI_PATH', plugin_dir_path( __FILE__ ) );
 define( 'ZCEI_URL', plugin_dir_url( __FILE__ ) );

@@ -1,6 +1,6 @@
 # Zoho CRM Integration for Elementor Forms
 
-**Version:** 1.0.0
+**Version:** 1.0.1
 
 **Tested up to:** WordPress 7.1.5
 
@@ -201,7 +201,7 @@ The migration sets **Existing records** to **Update the existing record**, so a 
 * **Token refresh:** Access tokens are refreshed automatically. If the refresh token is revoked in Zoho, the **Connection** tab shows the error and the site must be reconnected.
 * **Data sent to Zoho:** Only the mapped fields, tags, note and selected attachments. The visitor's IP address and browser are sent only when mapped.
 * **Encryption:** The client secret and refresh token are encrypted with keys derived from the site's `AUTH_KEY` and `SECURE_AUTH_KEY`. Changing those keys in `wp-config.php` requires reconnecting Zoho.
-* **Uninstall:** Deactivating the plugin keeps its settings and log. The Zoho connection can be revoked with **Disconnect** on the **Connection** tab.
+* **Uninstall:** Deactivating the plugin keeps its settings and log. Deleting (uninstalling) the plugin removes its options, cached metadata, scheduled cleanup task and activity log table. The Zoho connection can also be revoked with **Disconnect** on the **Connection** tab.
 
 ---
 
@@ -232,7 +232,7 @@ wp transient delete update_plugins && wp plugin update zoho-crm-elementor-integr
 ## Development
 
 * The plugin uses the Zoho CRM v8 endpoints `settings/modules`, `settings/fields`, `users`, `org`, `{module}/upsert`, `{module}`, `{module}/{id}/actions/add_tags`, `{module}/{id}/Notes` and `{module}/{id}/Attachments`.
-* The OAuth redirect is handled by the REST route `/wp-json/zcei/v1/oauth-callback`, which checks a single-use state value and accepts only Zoho accounts servers.
+* The OAuth redirect is handled by `admin-post.php?action=zcei_oauth_callback`, which verifies the logged-in administrator's session, checks a single-use state value and accepts only Zoho accounts servers.
 * Activity is stored in the `{prefix}zcei_log` table. Old entries are removed by the daily `zcei_daily_cleanup` cron event.
 * The `plugin-update-checker/` directory is committed to the repository and must stay inside the plugin folder for automatic updates to work.
 * Publishing a GitHub release runs the **Build plugin ZIP** workflow, which attaches `zoho-crm-elementor-integration.zip` to the release. Files listed in `.distignore` (including `docs/`) are left out of the ZIP. To release a new version, update the `Version` header in `zoho-crm-elementor-integration.php`, `ZCEI_VERSION` and this README, then publish a release tagged with the matching version (e.g., `v1.0.1`).

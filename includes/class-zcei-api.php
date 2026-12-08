@@ -48,6 +48,22 @@ class ZCEI_API {
 		return isset( $centers[ $dc ] ) ? $centers[ $dc ][1] : $centers['us'][1];
 	}
 
+	/**
+	 * Ensure an API domain is an HTTPS URL on a Zoho API host.
+	 */
+	public static function valid_api_domain( $url ) {
+		$url   = untrailingslashit( esc_url_raw( (string) $url ) );
+		$parts = wp_parse_url( $url );
+		if ( empty( $parts['scheme'] ) || 'https' !== strtolower( $parts['scheme'] ) || empty( $parts['host'] ) ) {
+			return false;
+		}
+		$host = strtolower( $parts['host'] );
+		if ( ! preg_match( '/^(?:www\.)?zohoapis\.(?:com|eu|uk|in|com\.au|jp|ca|sa|com\.cn)$/', $host ) ) {
+			return false;
+		}
+		return 'https://' . $host;
+	}
+
 	/* ---------------------------------------------------------------------
 	 * Stored settings and connection
 	 * ------------------------------------------------------------------ */
@@ -94,11 +110,12 @@ class ZCEI_API {
 	 * Store a fresh token response from Zoho's /oauth/v2/token endpoint.
 	 */
 	public static function store_token_response( $body, $accounts_server, $source = 'oauth' ) {
-		$conn = array(
+		$api_domain = ! empty( $body['api_domain'] ) ? self::valid_api_domain( $body['api_domain'] ) : false;
+		$conn       = array(
 			'refresh_token'   => ZCEI_Crypto::encrypt( $body['refresh_token'] ),
 			'access_token'    => ZCEI_Crypto::encrypt( $body['access_token'] ),
 			'expires_at'      => time() + ( isset( $body['expires_in'] ) ? (int) $body['expires_in'] : 3600 ) - 120,
-			'api_domain'      => ! empty( $body['api_domain'] ) ? esc_url_raw( $body['api_domain'] ) : 'https://www.zohoapis.com',
+			'api_domain'      => $api_domain ? $api_domain : 'https://www.zohoapis.com',
 			'accounts_server' => esc_url_raw( $accounts_server ),
 			'scope'           => isset( $body['scope'] ) ? sanitize_text_field( $body['scope'] ) : '',
 			'connected_at'    => time(),
@@ -179,8 +196,11 @@ class ZCEI_API {
 		}
 
 		set_transient( 'zcei_refresh_lock', 1, 20 );
-		$result = $this->refresh_access_token( $conn );
-		delete_transient( 'zcei_refresh_lock' );
+		try {
+			$result = $this->refresh_access_token( $conn );
+		} finally {
+			delete_transient( 'zcei_refresh_lock' );
+		}
 		return $result;
 	}
 
@@ -223,7 +243,10 @@ class ZCEI_API {
 		$conn['access_token'] = ZCEI_Crypto::encrypt( $body['access_token'] );
 		$conn['expires_at']   = time() + ( isset( $body['expires_in'] ) ? (int) $body['expires_in'] : 3600 ) - 120;
 		if ( ! empty( $body['api_domain'] ) ) {
-			$conn['api_domain'] = esc_url_raw( $body['api_domain'] );
+			$valid_domain = self::valid_api_domain( $body['api_domain'] );
+			if ( $valid_domain ) {
+				$conn['api_domain'] = $valid_domain;
+			}
 		}
 		unset( $conn['last_error'] );
 		self::save_connection( $conn );
@@ -269,10 +292,13 @@ class ZCEI_API {
 			$headers['Content-Type'] = 'multipart/form-data; boundary=' . $boundary;
 			$body                    = '';
 			foreach ( $args['multipart'] as $part ) {
-				$body .= '--' . $boundary . "\r\n";
-				$body .= 'Content-Disposition: form-data; name="' . $part['name'] . '"; filename="' . str_replace( '"', '', $part['filename'] ) . "\"\r\n";
-				$body .= 'Content-Type: ' . ( ! empty( $part['type'] ) ? $part['type'] : 'application/octet-stream' ) . "\r\n\r\n";
-				$body .= $part['contents'] . "\r\n";
+				$part_name     = preg_replace( '/["\r\n\0\\\\]/', '', (string) $part['name'] );
+				$part_filename = preg_replace( '/["\r\n\0\\\\]/', '', (string) $part['filename'] );
+				$part_type     = preg_replace( '/[\r\n\0]/', '', ! empty( $part['type'] ) ? (string) $part['type'] : 'application/octet-stream' );
+				$body         .= '--' . $boundary . "\r\n";
+				$body         .= 'Content-Disposition: form-data; name="' . $part_name . '"; filename="' . $part_filename . "\"\r\n";
+				$body         .= 'Content-Type: ' . $part_type . "\r\n\r\n";
+				$body         .= $part['contents'] . "\r\n";
 			}
 			$body .= '--' . $boundary . "--\r\n";
 		}
@@ -401,12 +427,19 @@ class ZCEI_API {
 
 	/**
 	 * Fields of a module: api_name => array( label, type, required, read_only, picklist ).
+	 *
+	 * @param string $module      Module API name.
+	 * @param bool   $allow_fetch Allow fetching on unauthenticated requests (e.g. form submission).
+	 * @param bool   $cache_only  When true, return cached fields only and never issue an HTTP call.
 	 */
-	public function get_fields( $module, $allow_fetch = false ) {
+	public function get_fields( $module, $allow_fetch = false, $cache_only = false ) {
 		$key    = self::cache_key( 'fields_' . md5( $module ) );
 		$cached = get_transient( $key );
 		if ( false !== $cached ) {
 			return $cached;
+		}
+		if ( $cache_only ) {
+			return array();
 		}
 		if ( ! self::may_fetch() && ! ( $allow_fetch && self::is_connected() ) ) {
 			return array();
@@ -548,6 +581,12 @@ class ZCEI_API {
 		if ( ! is_readable( $path ) ) {
 			/* translators: %s: file name */
 			return new WP_Error( 'zcei_file_missing', sprintf( __( 'Uploaded file %s is no longer on the server.', 'zoho-crm-elementor' ), basename( $path ) ) );
+		}
+		$max_bytes = 20 * MB_IN_BYTES;
+		$size      = filesize( $path );
+		if ( false === $size || $size > $max_bytes ) {
+			/* translators: %s: file name */
+			return new WP_Error( 'zcei_file_too_large', sprintf( __( 'Uploaded file %s exceeds Zoho CRM\'s 20 MB attachment limit.', 'zoho-crm-elementor' ), basename( $path ) ) );
 		}
 		$filetype = wp_check_filetype( $path );
 		return $this->request(

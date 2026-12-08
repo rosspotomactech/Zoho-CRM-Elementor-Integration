@@ -17,7 +17,7 @@ class ZCEI_Migrator {
 	public static function legacy_flows() {
 		global $wpdb;
 		$table = self::legacy_table();
-		if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table ) ) !== $table ) { // phpcs:ignore WordPress.DB
+		if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table ) ) ) !== $table ) { // phpcs:ignore WordPress.DB
 			return array();
 		}
 		$rows  = $wpdb->get_results( "SELECT id, name, status, flow_details, updated_at FROM {$table} ORDER BY updated_at DESC, id DESC", ARRAY_A ); // phpcs:ignore WordPress.DB
@@ -77,8 +77,14 @@ class ZCEI_Migrator {
 			if ( empty( $d['tokenDetails']['refresh_token'] ) || empty( $d['clientId'] ) || empty( $d['clientSecret'] ) ) {
 				continue;
 			}
-			$dc       = self::data_center_key( isset( $d['dataCenter'] ) ? $d['dataCenter'] : 'com' );
-			$accounts = ! empty( $d['accountServer'] ) ? untrailingslashit( rawurldecode( $d['accountServer'] ) ) : ZCEI_API::accounts_server( $dc );
+			$dc           = self::data_center_key( isset( $d['dataCenter'] ) ? $d['dataCenter'] : 'com' );
+			$raw_accounts = ! empty( $d['accountServer'] ) ? untrailingslashit( rawurldecode( (string) $d['accountServer'] ) ) : '';
+			$accounts     = $raw_accounts ? ZCEI_OAuth::valid_accounts_server( $raw_accounts ) : ZCEI_API::accounts_server( $dc );
+			if ( ! $accounts ) {
+				$accounts = ZCEI_API::accounts_server( $dc );
+			}
+			$raw_api_domain = ! empty( $d['tokenDetails']['api_domain'] ) ? stripslashes( (string) $d['tokenDetails']['api_domain'] ) : '';
+			$api_domain     = $raw_api_domain ? ZCEI_API::valid_api_domain( $raw_api_domain ) : false;
 
 			ZCEI_API::update_settings(
 				array(
@@ -92,7 +98,7 @@ class ZCEI_Migrator {
 					'refresh_token'   => ZCEI_Crypto::encrypt( $d['tokenDetails']['refresh_token'] ),
 					'access_token'    => '',
 					'expires_at'      => 0,
-					'api_domain'      => ! empty( $d['tokenDetails']['api_domain'] ) ? esc_url_raw( stripslashes( $d['tokenDetails']['api_domain'] ) ) : 'https://www.zohoapis.com',
+					'api_domain'      => $api_domain ? $api_domain : 'https://www.zohoapis.com',
 					'accounts_server' => $accounts,
 					'scope'           => isset( $d['tokenDetails']['scope'] ) ? $d['tokenDetails']['scope'] : '',
 					'connected_at'    => time(),
@@ -174,6 +180,7 @@ class ZCEI_Migrator {
 		foreach ( $groups as &$group ) {
 			$group = self::convert_group( $group );
 		}
+		unset( $group );
 		return array_values( $groups );
 	}
 
@@ -330,6 +337,7 @@ class ZCEI_Migrator {
 		foreach ( $rows as &$row ) {
 			$row['_id'] = substr( md5( wp_json_encode( $row ) . wp_rand() ), 0, 7 );
 		}
+		unset( $row );
 		return array_values( $rows );
 	}
 
@@ -383,6 +391,7 @@ class ZCEI_Migrator {
 				$element['elements'] = self::update_element( $element['elements'], $form_id, $settings, $found );
 			}
 		}
+		unset( $element );
 		return $elements;
 	}
 }

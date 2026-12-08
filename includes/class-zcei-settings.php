@@ -96,7 +96,8 @@ class ZCEI_Settings {
 		$api    = new ZCEI_API();
 		$result = $api->request( 'GET', 'users', array( 'query' => array( 'type' => 'CurrentUser' ) ) );
 		if ( is_wp_error( $result ) ) {
-			$this->back( array( 'zcei_notice' => 'test_failed', 'zcei_detail' => rawurlencode( $result->get_error_message() ) ) );
+			ZCEI_OAuth::flash_detail( $result->get_error_message() );
+			$this->back( array( 'zcei_notice' => 'test_failed' ) );
 		}
 		ZCEI_API::refresh_identity();
 		$this->back( array( 'zcei_notice' => 'test_ok' ) );
@@ -106,7 +107,8 @@ class ZCEI_Settings {
 		$this->guard( 'import_connection' );
 		$result = ZCEI_Migrator::import_connection();
 		if ( is_wp_error( $result ) ) {
-			$this->back( array( 'zcei_notice' => 'import_failed', 'zcei_detail' => rawurlencode( $result->get_error_message() ) ) );
+			ZCEI_OAuth::flash_detail( $result->get_error_message() );
+			$this->back( array( 'zcei_notice' => 'import_failed' ) );
 		}
 		$this->back( array( 'zcei_notice' => 'imported' ) );
 	}
@@ -156,7 +158,7 @@ class ZCEI_Settings {
 
 	private function notice() {
 		$notice = isset( $_GET['zcei_notice'] ) ? sanitize_key( $_GET['zcei_notice'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
-		$detail = isset( $_GET['zcei_detail'] ) ? sanitize_text_field( rawurldecode( wp_unslash( $_GET['zcei_detail'] ) ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
+		$detail = $notice ? ZCEI_OAuth::consume_detail() : '';
 		$map    = array(
 			'saved'          => array( 'success', __( 'Settings saved.', 'zoho-crm-elementor' ) ),
 			'connected'      => array( 'success', __( 'Zoho CRM is connected.', 'zoho-crm-elementor' ) ),
@@ -492,10 +494,17 @@ class ZCEI_Settings {
 		<?php
 		$pages = (int) ceil( $result['total'] / 25 );
 		if ( $pages > 1 ) {
+			$base_args = array(
+				'tab'   => 'log',
+				'paged' => '%#%',
+			);
+			if ( '' !== $status ) {
+				$base_args['status'] = $status;
+			}
 			echo '<div class="tablenav"><div class="tablenav-pages">';
 			echo paginate_links( // phpcs:ignore WordPress.Security.EscapeOutput
 				array(
-					'base'    => add_query_arg( 'paged', '%#%' ),
+					'base'    => ZCEI_OAuth::settings_url( $base_args ),
 					'format'  => '',
 					'current' => $page,
 					'total'   => $pages,
@@ -540,7 +549,14 @@ class ZCEI_Settings {
 				<tr><th><?php esc_html_e( 'Message', 'zoho-crm-elementor' ); ?></th><td><?php echo esc_html( $entry['message'] ); ?></td></tr>
 			</table>
 			<?php if ( $entry['request'] && in_array( $entry['status'], array( 'error', 'warning' ), true ) ) : ?>
-				<p class="zcei-buttons"><?php $this->action_button( 'resend', __( 'Resend to Zoho CRM', 'zoho-crm-elementor' ), 'button button-primary', array( 'entry' => $entry['id'] ) ); ?></p>
+				<?php
+				$decoded_req    = json_decode( (string) $entry['request'], true );
+				$resend_confirm = '';
+				if ( 'warning' === $entry['status'] && is_array( $decoded_req ) && isset( $decoded_req['mode'] ) && 'insert' === $decoded_req['mode'] ) {
+					$resend_confirm = __( 'A record was already created in Zoho CRM and this form is set to always create a new record. Resending will create a duplicate record. Continue?', 'zoho-crm-elementor' );
+				}
+				?>
+				<p class="zcei-buttons"><?php $this->action_button( 'resend', __( 'Resend to Zoho CRM', 'zoho-crm-elementor' ), 'button button-primary', array( 'entry' => $entry['id'] ), $resend_confirm ); ?></p>
 			<?php endif; ?>
 			<?php if ( $entry['request'] ) : ?>
 				<h3><?php esc_html_e( 'Data sent', 'zoho-crm-elementor' ); ?></h3>

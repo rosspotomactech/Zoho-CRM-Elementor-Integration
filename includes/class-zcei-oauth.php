@@ -4,42 +4,54 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Zoho OAuth 2.0 authorization: start, callback (REST route) and Self Client grant codes.
+ * Zoho OAuth 2.0 authorization: start, callback (admin-post) and Self Client grant codes.
  */
 class ZCEI_OAuth {
 
 	public static function register_hooks() {
-		add_action( 'rest_api_init', array( __CLASS__, 'register_route' ) );
 		add_action( 'admin_post_zcei_oauth_start', array( __CLASS__, 'start' ) );
+		add_action( 'admin_post_zcei_oauth_callback', array( __CLASS__, 'callback' ) );
 		add_action( 'admin_post_zcei_self_client', array( __CLASS__, 'self_client' ) );
 	}
 
 	public static function redirect_uri() {
-		return rest_url( 'zcei/v1/oauth-callback' );
+		return admin_url( 'admin-post.php?action=zcei_oauth_callback' );
 	}
 
 	public static function settings_url( $args = array() ) {
 		return add_query_arg( $args, admin_url( 'options-general.php?page=zoho-crm-elementor' ) );
 	}
 
-	public static function register_route() {
-		register_rest_route(
-			'zcei/v1',
-			'/oauth-callback',
-			array(
-				'methods'             => 'GET',
-				'callback'            => array( __CLASS__, 'callback' ),
-				'permission_callback' => '__return_true', // Protected by the single-use state token.
-			)
-		);
+	/**
+	 * Store a short-lived error detail for the current user instead of reflecting it in the URL.
+	 */
+	public static function flash_detail( $detail ) {
+		$user_id = get_current_user_id();
+		if ( $user_id && '' !== (string) $detail ) {
+			set_transient( 'zcei_notice_detail_' . $user_id, sanitize_text_field( (string) $detail ), 2 * MINUTE_IN_SECONDS );
+		}
+	}
+
+	public static function consume_detail() {
+		$user_id = get_current_user_id();
+		if ( ! $user_id ) {
+			return '';
+		}
+		$key    = 'zcei_notice_detail_' . $user_id;
+		$detail = get_transient( $key );
+		if ( false !== $detail ) {
+			delete_transient( $key );
+			return (string) $detail;
+		}
+		return '';
 	}
 
 	/**
 	 * Only Zoho's own accounts servers may receive the client secret.
 	 */
-	private static function valid_accounts_server( $url ) {
+	public static function valid_accounts_server( $url ) {
 		foreach ( ZCEI_API::data_centers() as $center ) {
-			if ( untrailingslashit( $url ) === $center[1] ) {
+			if ( untrailingslashit( (string) $url ) === $center[1] ) {
 				return $center[1];
 			}
 		}
@@ -82,30 +94,35 @@ class ZCEI_OAuth {
 	}
 
 	/**
-	 * Zoho redirects here with ?code=...&state=...&accounts-server=...
+	 * Zoho redirects here with ?action=zcei_oauth_callback&code=...&state=...&accounts-server=...
 	 */
-	public static function callback( WP_REST_Request $request ) {
-		$state = sanitize_text_field( (string) $request->get_param( 'state' ) );
+	public static function callback() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'You do not have permission to connect Zoho CRM.', 'zoho-crm-elementor' ) );
+		}
+
+		$state = isset( $_GET['state'] ) ? sanitize_text_field( wp_unslash( $_GET['state'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification -- Verified via single-use OAuth state transient.
 		$user  = $state ? get_transient( 'zcei_oauth_state_' . $state ) : false;
 		if ( $state ) {
 			delete_transient( 'zcei_oauth_state_' . $state );
 		}
 
-		if ( ! $user ) {
+		if ( ! $user || (int) $user !== get_current_user_id() ) {
 			self::finish( 'invalid_state' );
 		}
-		if ( $request->get_param( 'error' ) ) {
-			self::finish( 'denied', sanitize_text_field( (string) $request->get_param( 'error' ) ) );
+		if ( ! empty( $_GET['error'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
+			self::finish( 'denied', sanitize_text_field( wp_unslash( $_GET['error'] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification
 		}
 
 		$settings        = ZCEI_API::settings();
-		$accounts_server = $request->get_param( 'accounts-server' );
-		$accounts_server = $accounts_server ? self::valid_accounts_server( esc_url_raw( rawurldecode( $accounts_server ) ) ) : ZCEI_API::accounts_server( $settings['data_center'] );
+		$raw_server      = isset( $_GET['accounts-server'] ) ? wp_unslash( $_GET['accounts-server'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification,WordPress.Security.ValidatedSanitizedInput
+		$accounts_server = $raw_server ? self::valid_accounts_server( esc_url_raw( rawurldecode( $raw_server ) ) ) : ZCEI_API::accounts_server( $settings['data_center'] );
 		if ( ! $accounts_server ) {
 			self::finish( 'invalid_server' );
 		}
 
-		$result = self::exchange_code( sanitize_text_field( (string) $request->get_param( 'code' ) ), $accounts_server, self::redirect_uri() );
+		$code   = isset( $_GET['code'] ) ? sanitize_text_field( wp_unslash( $_GET['code'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
+		$result = self::exchange_code( $code, $accounts_server, self::redirect_uri() );
 		if ( is_wp_error( $result ) ) {
 			self::finish( 'token_error', $result->get_error_message() );
 		}
@@ -129,13 +146,11 @@ class ZCEI_OAuth {
 		$result   = self::exchange_code( $code, $server, '' );
 
 		if ( is_wp_error( $result ) ) {
-			wp_safe_redirect( self::settings_url( array( 'zcei_notice' => 'token_error', 'zcei_detail' => rawurlencode( $result->get_error_message() ) ) ) );
-			exit;
+			self::finish( 'token_error', $result->get_error_message() );
 		}
 
 		ZCEI_API::store_token_response( $result, $server, 'self_client' );
-		wp_safe_redirect( self::settings_url( array( 'zcei_notice' => 'connected' ) ) );
-		exit;
+		self::finish( 'connected' );
 	}
 
 	/**
@@ -180,11 +195,10 @@ class ZCEI_OAuth {
 	}
 
 	private static function finish( $notice, $detail = '' ) {
-		$args = array( 'zcei_notice' => $notice );
 		if ( $detail ) {
-			$args['zcei_detail'] = rawurlencode( $detail );
+			self::flash_detail( $detail );
 		}
-		wp_safe_redirect( self::settings_url( $args ) );
+		wp_safe_redirect( self::settings_url( array( 'zcei_notice' => $notice ) ) );
 		exit;
 	}
 }
