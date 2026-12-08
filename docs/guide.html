@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- BEGIN IBM Plex hosted fonts (Potomac document standard; Tools/link-fonts.py) -->
+<link rel="preconnect" href="https://r2.potomactech.net" crossorigin>
+<link rel="stylesheet" href="https://r2.potomactech.net/fonts/ibm-plex/v1/plex.css" crossorigin="anonymous">
+<!-- END IBM Plex hosted fonts -->
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Zoho CRM Integration for Elementor Forms — Setup Guide | Potomac Technologies</title>
+<style>
+  :root {
+    --brand: #db243e; --brand-dark: #b61d33; --brand-tint: #fef2f4;
+    --accent: #1f5f8b; --accent-tint: #eef5fa; --accent-light: #79bce8;
+    --paper: #ffffff; --offwhite: #f8f7f5; --offwhite-2: #f0eeeb;
+    --border: #e3dfdb; --border-2: #cbc5bf;
+    --ink: #121110; --ink-soft: #48453f; --ink-faint: #928b84;
+    --night: #131211;
+    --radius: 4px; --radius-lg: 8px;
+    --font: "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--offwhite); color: var(--ink); font-family: var(--font); font-weight: 450; font-size: 15px; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+  .page { max-width: 880px; margin: 0 auto; background: var(--paper); padding: 0 0 40px; }
+  .inner { padding: 0 64px; }
+  a { color: var(--accent); }
+
+  /* Cover (dark panel) */
+  .cover { background: var(--night); color: #d9d4cf; padding: 44px 64px 40px; border-bottom: 6px solid var(--brand); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .cover .logo svg { display: block; height: 40px; width: auto; }
+  .cover .logo .ink { fill: #fff; }
+  .cover .eyebrow { color: var(--accent-light); margin-top: 40px; }
+  .cover h1, .cover strong { color: #fff; }
+  .cover h1 { font-weight: 600; font-size: clamp(28px, 4vw, 38px); line-height: 1.15; margin: 0 0 10px; letter-spacing: -0.01em; max-width: 24ch; }
+  .cover .doc-subtitle { font-size: 16px; color: #d9d4cf; margin: 0 0 28px; }
+  .cover-meta { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 16px 28px; margin: 0; border-top: 1px solid #34312e; padding-top: 22px; }
+  .cover-meta dt { text-transform: uppercase; letter-spacing: 0.08em; font-size: 10.5px; font-weight: 700; color: #a9a29c; margin-bottom: 3px; }
+  .cover-meta dd { margin: 0; font-weight: 600; color: #fff; font-size: 14px; }
+  .cover-meta a { color: #fff; }
+
+  .eyebrow { text-transform: uppercase; letter-spacing: 0.12em; font-size: 12px; font-weight: 700; color: var(--brand); margin: 0 0 10px; }
+
+  /* Contents */
+  .toc { margin-top: 40px; background: var(--offwhite); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 20px 26px; }
+  .toc ol { margin: 6px 0 0; padding-left: 22px; columns: 2; column-gap: 40px; }
+  .toc li { margin-bottom: 4px; color: var(--ink-soft); break-inside: avoid; }
+  .toc a { color: var(--ink); text-decoration: none; }
+  .toc a:hover { color: var(--brand); }
+
+  section { margin-top: 52px; }
+  h2 { font-size: 12.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--brand); margin: 0 0 4px; }
+  h2 + .section-title { font-size: 21px; font-weight: 600; color: var(--ink); margin: 0 0 18px; padding-bottom: 14px; border-bottom: 2px solid var(--border); }
+  h3 { font-size: 15.5px; font-weight: 600; margin: 28px 0 10px; color: var(--ink); }
+  p { margin: 0 0 14px; color: var(--ink-soft); }
+  strong, b { color: var(--ink); font-weight: 700; }
+  code { font-family: var(--mono); font-weight: 400; font-size: 0.88em; background: var(--offwhite-2); border: 1px solid var(--border); border-radius: 3px; padding: 1px 5px; color: var(--ink); }
+  pre { font-family: var(--mono); font-size: 13px; background: var(--offwhite-2); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 16px; overflow-x: auto; color: var(--ink); margin: 8px 0 16px; }
+  pre code { background: none; border: 0; padding: 0; }
+
+  /* Numbered steps */
+  ol.steps { counter-reset: step; list-style: none; margin: 0 0 18px; padding: 0; }
+  ol.steps > li { counter-increment: step; position: relative; padding-left: 40px; margin-bottom: 12px; color: var(--ink-soft); }
+  ol.steps > li::before { content: counter(step); position: absolute; left: 0; top: 1px; width: 26px; height: 26px; border-radius: 50%; background: var(--brand); color: #fff; font-weight: 700; font-size: 13px; display: flex; align-items: center; justify-content: center; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  ul.tick { list-style: none; margin: 0 0 14px; padding: 0; }
+  ul.tick li { position: relative; padding-left: 26px; margin-bottom: 9px; color: var(--ink-soft); }
+  ul.tick li::before { content: ""; position: absolute; left: 2px; top: 7px; width: 9px; height: 9px; background: var(--brand); transform: rotate(45deg); border-radius: 1px; }
+
+  /* Figures */
+  figure { margin: 18px 0 26px; }
+  figure img { display: block; max-width: 100%; height: auto; border: 1px solid var(--border-2); border-radius: var(--radius); box-shadow: 0 1px 3px rgba(18,17,16,.06); }
+  figcaption { font-size: 13px; color: var(--ink-faint); margin-top: 8px; line-height: 1.5; }
+  figcaption b { color: var(--ink-soft); }
+  .fig-row { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; margin: 18px 0 26px; }
+  .fig-row figure { margin: 0; }
+  .fig-side { display: grid; grid-template-columns: 300px 1fr; gap: 32px; align-items: start; margin: 18px 0 26px; }
+  .fig-side figure { margin: 0; }
+
+  /* Callouts */
+  .callout { border-left: 4px solid var(--brand); background: var(--brand-tint); padding: 14px 20px; border-radius: var(--radius); font-size: 14px; color: var(--ink-soft); margin: 18px 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .callout.note { border-left-color: var(--accent); background: var(--accent-tint); }
+  .callout .callout-label { display: block; text-transform: uppercase; letter-spacing: 0.08em; font-size: 10.5px; font-weight: 700; color: var(--brand); margin-bottom: 4px; }
+  .callout.note .callout-label { color: var(--accent); }
+  .callout p:last-child { margin-bottom: 0; }
+
+  /* Tables */
+  table { width: 100%; border-collapse: collapse; margin: 6px 0 16px; font-size: 14px; }
+  thead th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-faint); font-weight: 700; padding: 9px 12px; background: var(--offwhite-2); border-bottom: 2px solid var(--border-2); }
+  tbody td { padding: 10px 12px; border-bottom: 1px solid var(--border); color: var(--ink-soft); vertical-align: top; }
+  tbody td:first-child { color: var(--ink); font-weight: 600; }
+  tbody td code { white-space: nowrap; }
+
+  /* Closing band */
+  .closing { margin-top: 60px; background: var(--night); color: #d9d4cf; padding: 34px 64px; border-top: 6px solid var(--brand); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .closing h2 { color: var(--accent-light); }
+  .closing .section-title { color: #fff; font-size: 20px; font-weight: 600; margin: 0 0 12px; }
+  .closing p { color: #d9d4cf; }
+  .closing a, .closing strong { color: #fff; }
+  .colophon { display: flex; justify-content: space-between; gap: 16px; font-size: 11.5px; color: var(--ink-faint); padding: 18px 64px 0; }
+  .colophon a { color: var(--ink-faint); }
+
+  @media (max-width: 720px) {
+    .inner, .cover, .closing, .colophon { padding-left: 24px; padding-right: 24px; }
+    .cover-meta { grid-template-columns: 1fr 1fr; }
+    .toc ol { columns: 1; }
+    .fig-row, .fig-side { grid-template-columns: 1fr; }
+  }
+  @media print {
+    html, body { background: #fff; font-size: 13.5px; }
+    .page { max-width: none; padding: 0; }
+    .inner { padding: 0; }
+    .cover, .closing { padding-left: 32px; padding-right: 32px; }
+    .colophon { padding-left: 0; padding-right: 0; }
+    section { margin-top: 34px; }
+    figure, .callout, tr, pre, ol.steps > li { break-inside: avoid; page-break-inside: avoid; }
+    figure img { max-height: 6.2in; width: auto; max-width: 100%; }
+    .fig-side { grid-template-columns: 2.4in 1fr; gap: 24px; }
+    .fig-side figure img { max-height: 6.8in; }
+    .toc { break-inside: avoid; }
+    h2, h3, .section-title { break-after: avoid; page-break-after: avoid; }
+    .page-break { break-before: page; page-break-before: always; }
+    a { text-decoration: none; }
+    @page { size: letter; margin: 0.5in; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="cover">
+    <div class="logo"><svg role="img" aria-label="Potomac Technologies" id="Layer_2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 803.52 145.11"><defs><style>.cls-1{fill:#db243e;}</style></defs><g id="_Шар_1" fill="#ffffff"><rect class="cls-1" x="19.13" y="18.97" width="12.32" height="12.32"/><rect class="cls-1" x="0" y="56.91" width="146.16" height="12.32"/><rect class="cls-1" x="19.13" y="75.87" width="12.32" height="12.32"/><rect class="cls-1" x="19.13" y="94.84" width="12.32" height="12.32"/><rect class="cls-1" x="19.13" y="113.81" width="12.32" height="12.32"/><rect class="cls-1" x="19.13" y="132.78" width="12.32" height="12.32"/><rect class="cls-1" x="38.27" y="18.97" width="12.32" height="12.32"/><rect class="cls-1" x="0" y="37.94" width="146.16" height="12.32"/><rect class="cls-1" x="38.27" y="0" width="12.32" height="12.32"/><polygon class="cls-1" points="50.59 75.88 38.27 75.88 38.27 88.2 38.33 88.2 38.33 88.21 50.65 88.21 50.65 75.88 50.59 75.88 50.59 75.88"/><rect class="cls-1" x="38.27" y="94.85" width="12.32" height="12.32"/><rect class="cls-1" x="38.27" y="113.81" width="12.32" height="12.32"/><rect class="cls-1" x="38.27" y="132.78" width="12.32" height="12.32"/><rect class="cls-1" x="57.4" y="18.97" width="12.32" height="12.32"/><rect class="cls-1" x="57.4" width="12.32" height="12.32"/><rect class="cls-1" x="57.4" y="113.81" width="31.46" height="12.32"/><rect class="cls-1" x="57.4" y="132.78" width="31.46" height="12.32"/><rect class="cls-1" x="76.54" y="18.97" width="12.32" height="12.32"/><rect class="cls-1" x="76.54" y="0" width="12.32" height="12.32"/><rect class="cls-1" x="95.55" y="18.97" width="12.32" height="12.32"/><rect class="cls-1" x="95.55" y="0" width="12.32" height="12.32"/><rect class="cls-1" x="114.68" y="18.97" width="12.32" height="12.32"/><rect class="cls-1" x="114.68" y="0" width="12.32" height="12.32"/><polygon class="cls-1" points="127.01 75.88 114.68 75.88 114.68 88.2 114.74 88.2 114.74 88.21 127.07 88.21 127.07 75.89 127.01 75.89 127.01 75.88"/><rect class="cls-1" x="114.68" y="94.85" width="12.32" height="12.32"/><rect class="cls-1" x="133.85" y="18.97" width="12.32" height="12.32"/><rect class="cls-1" x="133.85" y="75.87" width="12.32" height="12.32"/><rect class="cls-1" x="133.85" y="94.84" width="12.32" height="12.32"/><rect class="cls-1" y="75.88" width="12.32" height="12.32"/><rect class="cls-1" y="94.85" width="12.32" height="12.32"/><rect class="cls-1" y="113.82" width="12.32" height="12.32"/><rect class="cls-1" x="57.46" y="75.88" width="31.46" height="12.32"/><rect class="cls-1" x="57.46" y="94.85" width="31.46" height="12.32"/><rect class="cls-1" x="95.61" y="75.88" width="12.32" height="12.32"/><rect class="cls-1" x="95.61" y="94.85" width="12.32" height="12.32"/><rect class="cls-1" y="0" width="12.32" height="12.32"/><rect class="cls-1" y="18.97" width="12.32" height="12.32"/><rect class="cls-1" x="19.13" y="0" width="12.32" height="12.32"/><rect class="cls-1" y="132.78" width="12.32" height="12.32"/><rect class="cls-1" x="133.84" y="0" width="12.32" height="12.32"/><path d="M257.51,42.45c0,3.75-.19,6.89-.56,9.42-.38,2.53-1.03,4.78-1.96,6.74-.93,1.96-2.23,3.49-3.91,4.59-1.68,1.09-3.75,1.91-6.23,2.45s-5.52.81-9.15.81h-29v16.41h-17.04V18.98h46.04c7.88,0,13.49,1.81,16.81,5.42,3.33,3.61,4.99,9.63,4.99,18.05ZM240.03,42.45c0-3.45-.47-5.76-1.42-6.92-.94-1.17-3.05-1.75-6.32-1.75h-25.58v17.89h25.58c1.8,0,3.15-.08,4.07-.25.91-.16,1.68-.6,2.29-1.3.61-.7,1-1.62,1.15-2.74.15-1.12.22-2.76.22-4.92Z"/><path d="M343.41,59.93c0,2.76-.26,5.26-.79,7.51-.52,2.25-1.24,4.17-2.14,5.78-.9,1.6-2.02,3.01-3.37,4.23-1.35,1.21-2.79,2.2-4.32,2.94-1.53.75-3.26,1.35-5.19,1.8-1.93.45-3.84.76-5.73.94-1.89.18-3.96.27-6.2.27h-21.17c-3.21,0-6.07-.18-8.59-.54-2.52-.36-5.01-1.05-7.46-2.07-2.46-1.02-4.5-2.38-6.11-4.07-1.62-1.69-2.93-3.96-3.93-6.81-1-2.85-1.51-6.17-1.51-9.98v-18.03c0-3.81.5-7.13,1.51-9.98,1-2.85,2.32-5.11,3.96-6.79,1.63-1.68,3.68-3.03,6.14-4.05,2.46-1.02,4.95-1.71,7.46-2.07,2.52-.36,5.36-.54,8.54-.54h21.17c3.06,0,5.83.17,8.32.52,2.49.34,4.98,1.03,7.49,2.07,2.5,1.03,4.59,2.39,6.27,4.07,1.68,1.68,3.04,3.94,4.09,6.79,1.05,2.85,1.57,6.17,1.57,9.98v18.03ZM325.93,58.09v-14.34c0-2.28-.25-4.14-.74-5.6-.49-1.45-1.26-2.52-2.29-3.19-1.03-.67-2.08-1.12-3.15-1.33-1.06-.21-2.42-.31-4.07-.31h-21.17c-1.14,0-2.11.04-2.9.11-.79.08-1.61.23-2.45.47-.84.24-1.52.6-2.05,1.08-.52.48-1.01,1.1-1.46,1.84-.45.75-.77,1.7-.97,2.86-.2,1.15-.29,2.51-.29,4.07v14.34c0,1.86.16,3.44.49,4.74.33,1.3.76,2.33,1.28,3.08.52.75,1.24,1.33,2.16,1.73.91.4,1.83.67,2.74.79.91.12,2.06.18,3.44.18h21.17c1.14,0,2.11-.04,2.92-.14.81-.09,1.63-.25,2.47-.49.84-.24,1.53-.6,2.07-1.08.54-.48,1.03-1.1,1.48-1.87s.78-1.72.99-2.88c.21-1.15.31-2.51.31-4.07Z"/><path d="M423.47,33.77h-27.24v49.09h-17.04v-49.09h-26.53v-14.79h70.81v14.79Z"/><path d="M507.79,59.93c0,2.76-.26,5.26-.79,7.51-.52,2.25-1.24,4.17-2.14,5.78-.9,1.6-2.02,3.01-3.37,4.23-1.35,1.21-2.79,2.2-4.32,2.94-1.53.75-3.26,1.35-5.19,1.8-1.93.45-3.84.76-5.73.94-1.89.18-3.96.27-6.2.27h-21.17c-3.21,0-6.07-.18-8.59-.54-2.52-.36-5.01-1.05-7.46-2.07-2.46-1.02-4.5-2.38-6.11-4.07-1.62-1.69-2.93-3.96-3.93-6.81-1-2.85-1.51-6.17-1.51-9.98v-18.03c0-3.81.5-7.13,1.51-9.98,1-2.85,2.32-5.11,3.96-6.79,1.63-1.68,3.68-3.03,6.14-4.05,2.46-1.02,4.95-1.71,7.46-2.07,2.52-.36,5.36-.54,8.54-.54h21.17c3.06,0,5.83.17,8.32.52,2.49.34,4.98,1.03,7.49,2.07,2.5,1.03,4.59,2.39,6.27,4.07,1.68,1.68,3.04,3.94,4.09,6.79,1.05,2.85,1.57,6.17,1.57,9.98v18.03ZM490.3,58.09v-14.34c0-2.28-.25-4.14-.74-5.6-.49-1.45-1.26-2.52-2.29-3.19-1.03-.67-2.08-1.12-3.15-1.33-1.06-.21-2.42-.31-4.07-.31h-21.17c-1.14,0-2.11.04-2.9.11-.79.08-1.61.23-2.45.47-.84.24-1.52.6-2.05,1.08-.52.48-1.01,1.1-1.46,1.84-.45.75-.77,1.7-.97,2.86-.2,1.15-.29,2.51-.29,4.07v14.34c0,1.86.16,3.44.49,4.74.33,1.3.76,2.33,1.28,3.08.52.75,1.24,1.33,2.16,1.73.91.4,1.83.67,2.74.79.91.12,2.06.18,3.44.18h21.17c1.14,0,2.11-.04,2.92-.14.81-.09,1.63-.25,2.47-.49.84-.24,1.53-.6,2.07-1.08.54-.48,1.03-1.1,1.48-1.87s.78-1.72.99-2.88c.21-1.15.31-2.51.31-4.07Z"/><path d="M622.46,82.86h-17.04v-46.94l-25.58,46.94h-16.59l-25.49-46.94v46.94h-17.04V18.98h25.4l25.4,47.02,26.34-47.02h24.59v63.88Z"/><path d="M721.13,82.86h-19.06l-5.57-10.97h-40.82l-5.71,10.97h-18.97l33-63.88h24.19l32.95,63.88ZM689.75,58.63l-13.44-26.21-13.71,26.21h27.15Z"/><path d="M803.52,60.56c0,1.8-.02,3.2-.05,4.2s-.15,2.27-.36,3.8c-.21,1.53-.51,2.79-.9,3.8-.39,1-.97,2.08-1.75,3.24-.78,1.15-1.72,2.2-2.83,3.12-1.14.93-2.36,1.7-3.66,2.32-1.3.61-2.47,1.08-3.51,1.39-1.04.31-2.44.55-4.2.7-1.77.15-3.13.23-4.09.25-.96.01-2.55.02-4.77.02h-20.91c-2.58,0-4.7-.04-6.36-.11-1.66-.07-3.6-.28-5.82-.61-2.22-.33-4.02-.82-5.42-1.46s-2.85-1.55-4.38-2.72c-1.53-1.17-2.72-2.6-3.57-4.29-.85-1.69-1.57-3.81-2.14-6.34-.57-2.53-.85-5.42-.85-8.65v-16.59c0-2.97.25-5.63.74-7.98.49-2.35,1.17-4.36,2.02-6.02.85-1.66,1.95-3.11,3.3-4.34,1.35-1.23,2.77-2.21,4.27-2.95,1.5-.73,3.26-1.32,5.28-1.75,2.02-.43,4.01-.73,5.96-.88,1.95-.15,4.18-.23,6.7-.23h23.02c1.83,0,3.42.03,4.77.09,1.35.06,2.76.17,4.25.34,1.48.17,2.77.4,3.87.72,1.09.31,2.19.73,3.3,1.26,1.11.52,2.05,1.15,2.81,1.89.76.74,1.5,1.63,2.2,2.68.7,1.05,1.26,2.24,1.66,3.57.4,1.33.73,2.87.97,4.61.24,1.74.36,3.66.36,5.76v2.52h-17.58v-2.52c-.12-1.11-.38-2.05-.79-2.81-.4-.77-.88-1.36-1.42-1.8-.54-.43-1.28-.76-2.22-.97-.94-.21-1.83-.34-2.65-.4s-1.9-.09-3.21-.09h-21.18c-3.51,0-5.86.85-7.06,2.54-1.2,1.69-1.8,4.86-1.8,9.51v9.98c0,2.58.1,4.63.32,6.16.21,1.53.64,2.87,1.28,4.02.64,1.15,1.57,1.96,2.77,2.4,1.2.45,2.79.68,4.76.68h20.91c1.59,0,2.85-.04,3.8-.11s1.9-.26,2.85-.56c.96-.3,1.67-.74,2.14-1.33s.85-1.37,1.15-2.36c.3-.99.45-2.22.45-3.69v-1.93h17.58v1.93Z"/><polygon points="189.68 104.88 201.37 104.88 201.37 126.42 205.12 126.42 205.12 104.88 216.79 104.88 216.79 101.45 189.68 101.45 189.68 104.88"/><polygon points="230.58 126.42 256.21 126.42 256.21 123.03 234.28 123.03 234.28 115.42 255.31 115.42 255.31 112 234.28 112 234.28 104.88 256.21 104.88 256.21 101.45 230.58 101.45 230.58 126.42"/><path d="M299,119.69c0,.8-.08,1.45-.23,1.91-.14.4-.39.71-.76.94-.41.25-.92.43-1.52.51-.64.09-1.54.14-2.67.14h-11.98c-.43,0-.82-.02-1.17-.06-.33-.04-.62-.11-.87-.21-.27-.1-.51-.21-.72-.33-.17-.09-.32-.23-.44-.4-.16-.22-.29-.42-.4-.62-.1-.18-.18-.43-.26-.75-.08-.35-.14-.67-.19-.97-.04-.3-.08-.68-.1-1.16-.03-.49-.04-.93-.05-1.33,0-.41,0-.93,0-1.55v-6.59c0-.82.08-1.51.24-2.05.15-.52.37-.94.66-1.25.27-.3.69-.55,1.24-.72.6-.19,1.28-.32,2.02-.39.76-.07,1.74-.11,2.92-.11h10.25c.67,0,1.23.05,1.69.15.42.09.78.23,1.05.41.25.16.43.38.57.68.15.34.27.72.33,1.15.07.43.11,1,.11,1.69v.93h3.72v-1c0-2.6-.51-4.45-1.56-5.63-1.05-1.19-2.89-1.79-5.47-1.79h-10.97c-.93,0-1.74.02-2.43.06-.7.04-1.44.13-2.18.26-.77.13-1.44.32-1.99.56-.56.24-1.1.56-1.61.96-.53.42-.96.92-1.29,1.51-.31.57-.56,1.25-.75,2.04-.18.79-.27,1.68-.27,2.65v9.25c0,2.52.66,4.51,1.97,5.92,1.32,1.42,3.17,2.14,5.51,2.14h12.56c.77,0,1.44-.02,2.01-.05.59-.03,1.2-.1,1.81-.21.64-.11,1.2-.26,1.66-.45.47-.2.92-.46,1.35-.79.45-.34.82-.76,1.09-1.24.27-.46.47-1.01.64-1.68.15-.65.23-1.39.23-2.19v-2.09h-3.72v1.77Z"/><polygon points="346.11 112 324.7 112 324.7 101.45 320.98 101.45 320.98 126.42 324.7 126.42 324.7 115.42 346.11 115.42 346.11 126.42 349.83 126.42 349.83 101.45 346.11 101.45 346.11 112"/><polygon points="392.88 121.69 375.15 101.45 368.97 101.45 368.97 126.42 372.67 126.42 372.67 104.88 373.41 104.88 392.27 126.39 396.63 126.43 396.63 101.45 392.88 101.45 392.88 121.69"/><path d="M442.07,103.21c-.68-.72-1.56-1.23-2.63-1.52-1.02-.28-2.32-.42-3.88-.42h-12.66c-1.56,0-2.86.14-3.88.42-1.06.29-1.95.81-2.63,1.52-.68.71-1.16,1.62-1.42,2.7-.26,1.03-.39,2.35-.39,3.92v8.51c0,2.97.64,5.11,1.89,6.38,1.28,1.28,3.38,1.9,6.42,1.9h12.66c3,0,5.17-.64,6.42-1.9,1.26-1.26,1.89-3.41,1.89-6.38v-8.51c0-1.57-.13-2.89-.39-3.92-.27-1.07-.75-1.98-1.42-2.7ZM422.91,104.68h12.66c.81,0,1.48.05,2,.14.49.09.92.24,1.28.44.32.18.55.44.72.79.19.4.34.9.43,1.48.1.6.14,1.37.14,2.3v8.51c0,.77-.04,1.44-.12,1.98-.08.52-.2.96-.38,1.3-.17.34-.36.62-.57.83-.19.19-.45.33-.79.44-.38.12-.78.2-1.17.24-.42.04-.94.06-1.56.06h-12.66c-.93,0-1.67-.05-2.2-.16-.48-.1-.92-.3-1.31-.61-.37-.29-.63-.74-.79-1.36-.17-.68-.26-1.59-.26-2.72v-8.51c0-1.17.07-2.09.2-2.76.12-.6.35-1.1.69-1.46.34-.36.76-.6,1.28-.73.58-.14,1.39-.21,2.39-.21Z"/><polygon points="466.4 101.45 462.68 101.45 462.68 126.42 486.93 126.42 486.93 123.03 466.4 123.03 466.4 101.45"/><path d="M532.06,103.21c-.68-.72-1.56-1.23-2.63-1.52-1.02-.28-2.32-.42-3.88-.42h-12.66c-1.56,0-2.86.14-3.88.42-1.06.29-1.95.81-2.63,1.52-.68.71-1.16,1.62-1.42,2.7-.26,1.03-.39,2.35-.39,3.92v8.51c0,2.97.64,5.11,1.89,6.38,1.28,1.28,3.38,1.9,6.42,1.9h12.66c3,0,5.17-.64,6.42-1.9,1.26-1.26,1.89-3.41,1.89-6.38v-8.51c0-1.57-.13-2.89-.39-3.92-.27-1.07-.75-1.98-1.42-2.7ZM512.9,104.68h12.66c.81,0,1.48.05,2,.14.49.09.92.24,1.28.44.32.18.55.44.72.79.19.4.34.9.43,1.48.1.6.14,1.37.14,2.3v8.51c0,.77-.04,1.44-.12,1.98-.08.52-.2.96-.38,1.3-.17.34-.36.62-.57.83-.19.19-.45.33-.79.44-.38.12-.78.2-1.17.24-.42.04-.94.06-1.56.06h-12.66c-.93,0-1.67-.05-2.2-.16-.48-.1-.92-.3-1.31-.61-.37-.29-.63-.74-.79-1.36-.17-.68-.26-1.59-.26-2.72v-8.51c0-1.17.07-2.09.2-2.76.12-.6.35-1.1.69-1.46.34-.36.76-.6,1.28-.73.58-.14,1.39-.21,2.39-.21Z"/><path d="M565.62,117.49h11.8v1.83c0,.63-.03,1.17-.09,1.59-.05.38-.16.72-.3,1-.15.27-.32.48-.51.63-.2.15-.5.28-.9.38-.43.11-.91.19-1.43.22-.54.04-1.22.06-2.06.06h-11.04c-1.13,0-2.05-.07-2.73-.22-.63-.13-1.17-.38-1.61-.74-.42-.35-.71-.82-.88-1.44-.18-.68-.28-1.58-.28-2.68v-7.7c0-.89.02-1.65.07-2.23.05-.55.15-1.07.3-1.52.14-.43.32-.75.52-.97.2-.21.51-.41.9-.57.42-.17.9-.29,1.44-.34.58-.06,1.31-.09,2.18-.09h11.86c2.28,0,3.25.33,3.66.6.53.36.8,1.13.8,2.31v1.88h3.72v-2.36c0-1.99-.65-3.49-1.94-4.45-1.24-.92-2.91-1.39-4.96-1.39h-14.76c-1.13,0-2.14.14-2.99.42-.88.29-1.68.77-2.38,1.44-.71.68-1.26,1.62-1.62,2.81-.35,1.15-.53,2.56-.53,4.17v7.42c0,1.25.08,2.36.24,3.28.16.96.43,1.79.8,2.48.37.69.82,1.26,1.33,1.7.51.44,1.17.79,1.97,1.04.76.23,1.56.4,2.4.48.81.09,1.81.13,2.96.13h11.11c1.45,0,2.68-.1,3.65-.31,1.01-.21,1.9-.6,2.64-1.16.76-.58,1.33-1.38,1.67-2.38.33-.96.49-2.18.49-3.62v-5.08h-15.52v3.41Z"/><rect x="599.8" y="101.45" width="3.72" height="24.97"/><polygon points="622.81 126.42 648.44 126.42 648.44 123.03 626.51 123.03 626.51 115.42 647.54 115.42 647.54 112 626.51 112 626.51 104.88 648.44 104.88 648.44 101.45 622.81 101.45 622.81 126.42"/><path d="M694.58,116.82c-.08-.62-.25-1.23-.5-1.81-.27-.6-.65-1.09-1.12-1.45-.45-.34-1.04-.64-1.77-.89-.71-.25-1.58-.42-2.57-.52-.96-.09-2.13-.14-3.5-.15l-9.88-.03c-1.23,0-2.21-.05-2.91-.15-.65-.09-1.18-.27-1.59-.54-.38-.25-.62-.56-.74-.94-.14-.44-.21-1.07-.21-1.89s.04-1.4.12-1.83c.07-.39.24-.74.51-1.07.24-.3.62-.52,1.15-.65.59-.15,1.4-.22,2.4-.22h11.04c.73,0,1.3,0,1.71,0,.4,0,.83.03,1.28.08.44.05.77.1.96.16.19.05.4.15.62.29.18.11.31.23.37.34.09.18.19.41.29.7.09.28.16.59.19.93.03.37.06.82.08,1.36l.02.49h3.71l.02-.49c.03-.94-.02-1.79-.15-2.53-.13-.74-.32-1.37-.56-1.89-.26-.56-.65-1.03-1.17-1.4-.48-.35-.94-.62-1.39-.81-.45-.19-1.06-.34-1.8-.43-.72-.09-1.35-.15-1.9-.17-.55-.02-1.27-.03-2.16-.03h-11.16c-2.88,0-4.87.54-6.09,1.64-1.22,1.1-1.84,2.96-1.84,5.51,0,.81.03,1.5.1,2.05.07.57.22,1.13.43,1.67.23.58.56,1.06.98,1.42.4.34.92.64,1.56.9.63.26,1.4.45,2.29.57.86.11,1.91.18,3.11.21l11.36.22c1,.02,1.83.08,2.47.17.61.09,1.12.21,1.51.36.32.12.54.3.67.53.17.29.28.61.34.94.06.37.09.89.09,1.54,0,.98-.07,1.75-.21,2.31-.13.5-.35.87-.68,1.15-.35.29-.77.48-1.28.58-.55.11-1.34.16-2.32.16h-11.21c-.81,0-1.38,0-1.73,0-.35,0-.78-.03-1.31-.07-.66-.05-.89-.12-.96-.15-.18-.07-.41-.19-.69-.35-.14-.08-.31-.21-.36-.35-.08-.23-.18-.54-.3-.91-.1-.35-.17-.74-.18-1.17-.02-.47-.02-1.04,0-1.7v-.52s-3.69,0-3.69,0l-.04.47c-.08,1-.08,1.9,0,2.69.09.79.24,1.48.45,2.05.22.61.56,1.14,1.01,1.57.43.41.89.74,1.37,1,.49.25,1.11.45,1.85.58.71.13,1.42.21,2.11.25.68.04,1.51.06,2.47.06h11.33c1.55,0,2.86-.13,3.88-.4,1.07-.27,1.94-.75,2.58-1.4.63-.65,1.08-1.45,1.32-2.38.24-.88.35-2.02.35-3.38,0-.91-.04-1.65-.11-2.25Z"/></g></svg></div>
+    <p class="eyebrow">Setup guide</p>
+    <h1>Zoho CRM Integration for Elementor Forms</h1>
+    <p class="doc-subtitle">Connecting Zoho CRM, configuring form actions, and monitoring submissions</p>
+    <dl class="cover-meta">
+      <div><dt>Plugin version</dt><dd>1.0.0</dd></div>
+      <div><dt>Date</dt><dd>December 7, 2026</dd></div>
+      <div><dt>Applies to</dt><dd>WordPress with Elementor Pro</dd></div>
+      <div><dt>Prepared by</dt><dd><a href="https://potomactech.net">Potomac Technologies, LLC</a></dd></div>
+    </dl>
+  </header>
+
+  <div class="inner">
+
+    <nav class="toc" aria-label="Contents">
+      <p class="eyebrow" style="margin:0;">Contents</p>
+      <ol>
+        <li><a href="#overview">Overview and requirements</a></li>
+        <li><a href="#install">Plugin installation</a></li>
+        <li><a href="#connect">Zoho CRM connection</a></li>
+        <li><a href="#action">Form action configuration</a></li>
+        <li><a href="#mapping">Field mapping</a></li>
+        <li><a href="#tags">Tags and send conditions</a></li>
+        <li><a href="#owner">Ownership, automation, notes and files</a></li>
+        <li><a href="#log">Activity log and resending</a></li>
+        <li><a href="#notify">Failure notifications and log retention</a></li>
+        <li><a href="#migrate">Migration from Forms Integrations</a></li>
+        <li><a href="#trouble">Troubleshooting</a></li>
+        <li><a href="#support">Support and maintenance</a></li>
+      </ol>
+    </nav>
+
+    <!-- 1 -->
+    <section id="overview">
+      <h2>Section 1</h2>
+      <div class="section-title">Overview and requirements</div>
+      <p>The Zoho CRM Integration for Elementor Forms plugin adds a <b>Zoho CRM</b> action to the Elementor Pro form widget. Each time a visitor submits a form, the plugin creates or updates a record in Zoho CRM, applies tags, and optionally adds a note and uploaded files. Every submission is recorded in an activity log in the WordPress administrative dashboard, and administrators are alerted by email when Zoho does not accept a submission.</p>
+      <h3>Requirements</h3>
+      <ul class="tick">
+        <li><b>WordPress 6.0 or later</b> with <b>Elementor Pro</b> active. The Form widget is an Elementor Pro feature.</li>
+        <li><b>PHP 7.4 or later</b> with the OpenSSL extension, which is standard on current hosting.</li>
+        <li><b>A Zoho CRM administrator account</b> to create the API client in the Zoho API Console.</li>
+        <li><b>A Zoho user for the connection</b> with permission to create records in the modules the forms will use. Records are created as this user unless an owner is set on the form.</li>
+      </ul>
+    </section>
+
+    <!-- 2 -->
+    <section id="install">
+      <h2>Section 2</h2>
+      <div class="section-title">Plugin installation</div>
+      <ol class="steps">
+        <li>Download <code>zoho-crm-elementor-integration.zip</code> from the <a href="https://github.com/rosspotomactech/Zoho-CRM-Elementor-Integration/releases/latest">latest release on GitHub</a>, under <b>Assets</b>.</li>
+        <li>In the WordPress administrative dashboard, navigate to <b>Plugins &gt; Add New &gt; Upload Plugin</b>.</li>
+        <li>Select the ZIP file, click <b>Install Now</b>, and then click <b>Activate</b>.</li>
+      </ol>
+      <p>Later versions are offered through the standard WordPress updates screen, in the same way as plugins from the WordPress directory.</p>
+      <div class="callout note">
+        <span class="callout-label">Release file</span>
+        <p>Use the ZIP file listed under the release's <b>Assets</b>, not the "Source code" archives. The source archives use a folder name that includes the version number, which prevents automatic updates.</p>
+      </div>
+    </section>
+
+    <!-- 3 -->
+    <section id="connect">
+      <h2>Section 3</h2>
+      <div class="section-title">Zoho CRM connection</div>
+      <p>The plugin connects to Zoho CRM through an API client created in the organization's own Zoho account. The connection uses Zoho's OAuth 2.0 authorization, so no Zoho password is stored in WordPress. The client secret and the resulting access credentials are stored encrypted in the WordPress database.</p>
+
+      <h3>Creating the Zoho API client</h3>
+      <ol class="steps">
+        <li>In WordPress, navigate to <b>Settings &gt; Zoho CRM</b>. The <b>Connection</b> tab lists the <b>Homepage URL</b> and <b>Authorized Redirect URI</b> for the site.</li>
+        <li>In a separate browser tab, sign in to the <a href="https://api-console.zoho.com/">Zoho API Console</a> with a Zoho CRM administrator account.</li>
+        <li>Click <b>Add Client</b> and select <b>Server-based Applications</b>.</li>
+        <li>Enter a client name, e.g., "Website forms". Zoho does not permit the word "Zoho" in client names.</li>
+        <li>Copy the <b>Homepage URL</b> and <b>Authorized Redirect URI</b> from WordPress into the matching Zoho fields, then click <b>Create</b>.</li>
+        <li>Copy the <b>Client ID</b> and <b>Client Secret</b> that Zoho displays into the WordPress form.</li>
+        <li>Select the <b>Zoho data center</b> that matches the Zoho CRM address, e.g., <code>crm.zoho.com</code> for the United States or <code>crm.zoho.eu</code> for Europe, and click <b>Save</b>.</li>
+      </ol>
+      <figure>
+        <img src="images/settings-not-connected.png" alt="Connection tab before connecting, with the Homepage URL, Authorized Redirect URI, data center, Client ID and Client Secret fields" width="1600" height="1523">
+        <figcaption><b>Connection tab before connection.</b> The two addresses at the top are entered in the Zoho API Console. The Client ID and Client Secret from Zoho are entered below them.</figcaption>
+      </figure>
+
+      <h3>Authorizing the connection</h3>
+      <ol class="steps">
+        <li>Click <b>Connect to Zoho CRM</b>.</li>
+        <li>Sign in to Zoho as the user the records should be created by, if prompted.</li>
+        <li>Review the access request and click <b>Accept</b>. Zoho returns to the WordPress settings page.</li>
+        <li>Confirm that the status reads <b>Connected to Zoho CRM</b>, then click <b>Test connection</b>.</li>
+      </ol>
+      <figure>
+        <img src="images/settings-connected-full.png" alt="Connection tab after connecting, showing the connected user, API domain and the Test connection, Reload Zoho fields and Disconnect buttons" width="1600" height="1505">
+        <figcaption><b>Connection tab after connection.</b> The connected Zoho user and data center are listed. <b>Reload Zoho fields</b> loads fields, users and modules added in Zoho since the last 12-hour refresh.</figcaption>
+      </figure>
+
+      <div class="callout note">
+        <span class="callout-label">Password-protected staging sites</span>
+        <p>When Zoho cannot reach the site's redirect address, e.g., behind staging site protection, expand <b>Alternative: connect with a Self Client grant code</b>. Create a <b>Self Client</b> in the Zoho API Console, generate a code with the scopes shown in WordPress and a 10-minute duration, then paste the code into WordPress and click <b>Connect with code</b>.</p>
+      </div>
+    </section>
+
+    <!-- 4 -->
+    <section id="action">
+      <h2>Section 4</h2>
+      <div class="section-title">Form action configuration</div>
+      <p>The Zoho CRM action is added to each Elementor form that should send data to Zoho. Each form has its own settings, so a contact form can create Leads while a newsletter form updates Contacts.</p>
+      <ol class="steps">
+        <li>Open the page containing the form in the Elementor editor and select the <b>Form</b> widget.</li>
+        <li>On the <b>Content</b> tab, expand <b>Actions After Submit</b>.</li>
+        <li>Click the <b>+</b> icon in <b>Add Action</b> and select <b>Zoho CRM</b>. A <b>Zoho CRM</b> section appears below.</li>
+        <li>Expand the <b>Zoho CRM</b> section and complete the settings described in Sections 4 through 7.</li>
+        <li>Click <b>Publish</b> or <b>Update</b> to save the page.</li>
+      </ol>
+      <figure>
+        <img src="images/editor-actions-after-submit.png" alt="Elementor editor with the Form widget selected and Zoho CRM added under Actions After Submit" width="1600" height="1000">
+        <figcaption><b>Actions After Submit.</b> The Zoho CRM action is listed with Elementor's built-in actions and can be combined with them, e.g., with Email or Redirect.</figcaption>
+      </figure>
+
+      <div class="fig-side">
+        <figure>
+          <img src="images/editor-zoho-section.png" alt="Zoho CRM section with the module, existing records, duplicate check fields and field mapping settings" width="600" height="1704">
+          <figcaption><b>Zoho CRM section.</b> Module, duplicate handling and field mapping.</figcaption>
+        </figure>
+        <div>
+          <h3 style="margin-top:0;">Module and duplicate handling</h3>
+          <table>
+            <thead><tr><th>Setting</th><th>Purpose</th></tr></thead>
+            <tbody>
+              <tr><td>Zoho module</td><td>The module the record is saved in, e.g., Leads, Contacts, Accounts or Deals. Custom modules are listed as well.</td></tr>
+              <tr><td>Existing records</td><td><b>Update the existing record</b> (recommended) prevents duplicates when a visitor submits more than once. <b>Always create a new record</b> creates a record for every submission.</td></tr>
+              <tr><td>Duplicate check fields</td><td>Optional. The Zoho fields used to find an existing record, by API name. Leads and Contacts are matched by Email when this is left blank.</td></tr>
+            </tbody>
+          </table>
+          <div class="callout note">
+            <span class="callout-label">Field IDs</span>
+            <p>Each form field's ID is shown on the field's <b>Advanced</b> tab, in the <b>ID</b> setting. Field IDs, not labels, are entered in the Zoho CRM settings.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5 -->
+    <section id="mapping">
+      <h2>Section 5</h2>
+      <div class="section-title">Field mapping</div>
+      <p>Each row in <b>Field mapping</b> fills one Zoho field. The Zoho field list is loaded from the connected account and grouped by module, and required fields are marked with an asterisk (*).</p>
+      <div class="fig-side">
+        <figure>
+          <img src="images/editor-field-mapping.png" alt="An expanded field mapping row with Zoho field, Value from, Form field ID and Value when empty" width="600" height="1704">
+          <figcaption><b>Field mapping row.</b> Last Name is filled from the form, with a default for visitors who leave it blank.</figcaption>
+        </figure>
+        <div>
+          <ol class="steps">
+            <li>Click <b>Add Item</b>.</li>
+            <li>Select the <b>Zoho field</b> from the group for the selected module.</li>
+            <li>Select where the value comes from in <b>Value from</b>.</li>
+            <li>Enter the <b>Form field ID</b>, the fixed value, or the submission detail.</li>
+            <li>Optionally, enter a <b>Value when empty</b>.</li>
+          </ol>
+          <table>
+            <thead><tr><th>Value from</th><th>Use</th></tr></thead>
+            <tbody>
+              <tr><td>Form field</td><td>A field the visitor completed, by field ID.</td></tr>
+              <tr><td>Fixed value</td><td>The same value for every submission, e.g., Lead Source "Website". May include <code>[field id="..."]</code>.</td></tr>
+              <tr><td>Submission details</td><td>Page URL, page title, form name, date, date and time, visitor IP address, browser, or all fields as text.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="callout">
+        <span class="callout-label">Required Zoho fields</span>
+        <p>Zoho rejects a record that lacks a required field, e.g., Last Name for Leads and Contacts. Map every field marked with an asterisk. When the form field is optional, enter a <b>Value when empty</b> such as "Not provided".</p>
+      </div>
+      <p>Values are converted to the Zoho field's type automatically. Checkbox selections become multi-select picklist values, "1,250" becomes a number, and dates are sent in Zoho's format. Picklist values must match an option that exists in Zoho.</p>
+    </section>
+
+    <!-- 6 -->
+    <section id="tags">
+      <h2>Section 6</h2>
+      <div class="section-title">Tags and send conditions</div>
+      <div class="fig-side">
+        <figure>
+          <img src="images/editor-tags.png" alt="Tags for every submission, conditional tag rules, and the Send to Zoho setting" width="600" height="1704">
+          <figcaption><b>Tags and conditions.</b> Every record is tagged "Website". Visitors who select Training or Consulting receive a matching tag.</figcaption>
+        </figure>
+        <div>
+          <h3 style="margin-top:0;">Tags for every submission</h3>
+          <p>Enter one or more comma-separated tags. Tags that do not exist in Zoho are created when first used.</p>
+          <h3>Conditional tags</h3>
+          <p>Each rule adds tags when a form field matches a value, e.g., when <code>role</code> contains "Teacher", add the "Teacher" tag.</p>
+          <ol class="steps">
+            <li>Under <b>Conditional tags</b>, click <b>Add Item</b>.</li>
+            <li>Enter the <b>Form field ID</b> and select the <b>Condition</b>.</li>
+            <li>Enter the <b>Value</b> to compare against.</li>
+            <li>Enter the tags to add in <b>Add tags</b>.</li>
+          </ol>
+          <h3>Send to Zoho</h3>
+          <p>By default, every submission is sent. Select <b>Only when all conditions match</b> or <b>Only when any condition matches</b> to send selected submissions only, e.g., only when a consent checkbox is ticked. Submissions that are not sent are recorded as <b>Skipped</b> in the activity log.</p>
+        </div>
+      </div>
+      <table>
+        <thead><tr><th>Condition</th><th>Matches when</th></tr></thead>
+        <tbody>
+          <tr><td>Equals / Does not equal</td><td>The whole value matches the text. For checkboxes, when the option is or is not one of the selected options.</td></tr>
+          <tr><td>Contains / Does not contain</td><td>The value includes the text anywhere.</td></tr>
+          <tr><td>Is empty / Is not empty</td><td>The field was or was not completed.</td></tr>
+          <tr><td>Greater than / Less than</td><td>The field's number is above or below the value.</td></tr>
+        </tbody>
+      </table>
+      <p>Comparisons ignore letter case and surrounding spaces.</p>
+    </section>
+
+    <!-- 7 -->
+    <section id="owner">
+      <h2>Section 7</h2>
+      <div class="section-title">Ownership, automation, notes and files</div>
+      <div class="fig-side">
+        <figure>
+          <img src="images/editor-automation.png" alt="Record owner, assignment rule, Zoho automation, note, attachment and blank field settings" width="600" height="1704">
+          <figcaption><b>Additional record settings.</b> Owner, Zoho automation, the submission note and file attachments.</figcaption>
+        </figure>
+        <div>
+          <table>
+            <thead><tr><th>Setting</th><th>Purpose</th></tr></thead>
+            <tbody>
+              <tr><td>Record owner</td><td>The Zoho user assigned to the record. Defaults to the connected Zoho user.</td></tr>
+              <tr><td>Assignment rule ID</td><td>Optional. Applies a Zoho assignment rule, e.g., round-robin assignment, instead of a fixed owner. The ID is in the rule's address under <b>Setup &gt; Automation &gt; Assignment Rules</b>.</td></tr>
+              <tr><td>Run Zoho automation</td><td>Workflow rules run by default, so Zoho alerts and follow-up emails behave as they do for records entered by staff. Approval processes and blueprints can be added.</td></tr>
+              <tr><td>Add a note to the record</td><td>Adds a note to the record. <code>[all-fields]</code> lists every submitted field, which preserves the full submission in Zoho.</td></tr>
+              <tr><td>Attach uploaded files</td><td>IDs of File Upload fields whose files are attached to the record.</td></tr>
+              <tr><td>Clear Zoho fields left blank</td><td>Off by default, so a blank form field never erases existing Zoho data when a record is updated.</td></tr>
+            </tbody>
+          </table>
+          <div class="callout note">
+            <span class="callout-label">File upload fields</span>
+            <p>Set the upload field's <b>Attachment Type</b> to <b>Attach as link</b> in Elementor, so the file is kept on the server and can be sent to Zoho.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8 -->
+    <section id="log">
+      <h2>Section 8</h2>
+      <div class="section-title">Activity log and resending</div>
+      <p>After the form is published, submit it once with test details and review the result under <b>Settings &gt; Zoho CRM &gt; Activity log</b>. Each submission is listed with its status, form, module and a link to the Zoho record.</p>
+      <figure>
+        <img src="images/activity-log.png" alt="Activity log listing sent and failed submissions with links to Zoho records" width="1600" height="814">
+        <figcaption><b>Activity log.</b> The filters at the top show sent, warning, failed and skipped submissions. Each Zoho record number opens the record in Zoho CRM.</figcaption>
+      </figure>
+      <table>
+        <thead><tr><th>Status</th><th>Meaning</th></tr></thead>
+        <tbody>
+          <tr><td>Sent</td><td>The record was created or updated, with its tags, note and attachments.</td></tr>
+          <tr><td>Warning</td><td>The record was saved, but a tag, note or attachment was not.</td></tr>
+          <tr><td>Failed</td><td>Zoho did not accept the record. The visitor's submission still completed normally.</td></tr>
+          <tr><td>Skipped</td><td>The form's send conditions did not match, so nothing was sent.</td></tr>
+        </tbody>
+      </table>
+      <h3>Reviewing and resending a failed submission</h3>
+      <ol class="steps">
+        <li>Select the date of the failed entry to open it.</li>
+        <li>Review the <b>Message</b> and the <b>Zoho response</b>, which name the field Zoho rejected.</li>
+        <li>Correct the cause, e.g., change the field mapping in Elementor or adjust the field in Zoho.</li>
+        <li>Click <b>Resend to Zoho CRM</b>. The stored submission is sent again and logged as a new entry.</li>
+      </ol>
+      <figure>
+        <img src="images/activity-log-entry.png" alt="Failed log entry showing the message, Resend to Zoho CRM button, data sent and Zoho response" width="1600" height="1945">
+        <figcaption><b>Failed log entry.</b> Zoho rejected the text "about fifty" for the number field No_of_Employees. The response identifies the field and the expected type.</figcaption>
+      </figure>
+    </section>
+
+    <!-- 9 -->
+    <section id="notify">
+      <h2>Section 9</h2>
+      <div class="section-title">Failure notifications and log retention</div>
+      <p>The <b>Notifications and log</b> tab controls email alerts and how long the activity log is kept.</p>
+      <figure>
+        <img src="images/notifications.png" alt="Notifications and log settings with failure alerts, alert email address, retention period and submission data storage" width="1600" height="822">
+        <figcaption><b>Notifications and log settings.</b> Alerts are sent at most once per form per hour, so a persistent problem does not produce an email for every submission.</figcaption>
+      </figure>
+      <ul class="tick">
+        <li><b>Failure notifications:</b> emails the <b>Alert email address</b> when Zoho does not accept a submission. The address defaults to the site's administration email.</li>
+        <li><b>Keep log entries for:</b> entries older than this period, 90 days by default, are removed daily.</li>
+        <li><b>Submission data in the log:</b> stores the data sent to Zoho with each entry. When turned off, data is stored only for failed submissions so they can be resent, which limits the personal information held in WordPress.</li>
+      </ul>
+    </section>
+
+    <!-- 10 -->
+    <section id="migrate">
+      <h2>Section 10</h2>
+      <div class="section-title">Migration from Forms Integrations</div>
+      <p>Sites that use the "Integrations of Zoho CRM with Elementor Form Pro" plugin by Forms Integrations can move to this plugin without creating a new Zoho client or re-entering the existing integrations.</p>
+      <figure>
+        <img src="images/settings-import.png" alt="Existing Zoho connection found notice with the Import existing connection button" width="1600" height="445">
+        <figcaption><b>Existing connection notice.</b> Shown on the Connection tab when the Forms Integrations plugin holds a working Zoho connection.</figcaption>
+      </figure>
+      <ol class="steps">
+        <li>Install and activate this plugin. Leave the Forms Integrations plugin active for now.</li>
+        <li>Navigate to <b>Settings &gt; Zoho CRM</b> and click <b>Import existing connection</b>.</li>
+        <li>Preview the converted settings from the server's command line:
+          <pre><code>wp zoho-crm migrate --dry-run</code></pre>
+          The integrations of each form are combined into one Zoho CRM action. Their conditions become conditional tags and send conditions.</li>
+        <li>Apply the conversion and deactivate the Forms Integrations plugin, so submissions are not sent twice:
+          <pre><code>wp zoho-crm migrate --deactivate-legacy --user=&lt;admin-username&gt;</code></pre></li>
+        <li>Submit each form once with test details and confirm the result in the <b>Activity log</b>.</li>
+      </ol>
+      <div class="callout note">
+        <span class="callout-label">Duplicate handling after migration</span>
+        <p>Migrated forms are set to <b>Update the existing record</b>, so a repeat submission updates the visitor's record rather than creating a duplicate. Select <b>Always create a new record</b> on a form to keep the previous behavior.</p>
+      </div>
+    </section>
+
+    <!-- 11 -->
+    <section id="trouble">
+      <h2>Section 11</h2>
+      <div class="section-title">Troubleshooting</div>
+      <table>
+        <thead><tr><th style="width:24%">Condition</th><th style="width:30%">Message</th><th>Resolution steps</th></tr></thead>
+        <tbody>
+          <tr><td>Submission failed</td><td><code>MANDATORY_NOT_FOUND</code> with a field name</td><td>Map the named Zoho field, or add a <b>Value when empty</b> to its mapping row. Resend the entry from the activity log.</td></tr>
+          <tr><td>Submission failed</td><td><code>INVALID_DATA</code> with a field name</td><td>The value does not suit the Zoho field, e.g., text in a number field or an unknown picklist option. Change the form field type or options, then resend.</td></tr>
+          <tr><td>Submission failed</td><td><code>DUPLICATE_DATA</code></td><td>The module's unique field already exists in Zoho. Set <b>Existing records</b> to <b>Update the existing record</b>.</td></tr>
+          <tr><td>Zoho field missing from the list</td><td>None</td><td>Click <b>Reload Zoho fields</b> on the Connection tab. Read-only, formula and system fields are not listed because Zoho does not accept values for them.</td></tr>
+          <tr><td>Connection lost</td><td>A token error on the Connection tab</td><td>The authorization was revoked in Zoho or the client was deleted. Click <b>Disconnect</b>, then connect again as described in Section 3.</td></tr>
+          <tr><td>No log entry after a submission</td><td>None</td><td>Confirm that <b>Zoho CRM</b> is listed under <b>Actions After Submit</b> and that the page was published after the action was added.</td></tr>
+          <tr><td>Tags not added</td><td>Warning: "Tags not added"</td><td>The record was saved. Confirm that the connected user may edit tags in Zoho.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+  </div>
+
+  <section id="support" class="closing">
+    <h2>Section 12</h2>
+    <div class="section-title">Support and maintenance</div>
+    <p>The plugin is maintained by Potomac Technologies, LLC. Updates are delivered through the standard WordPress updates screen. Configuration of additional forms, Zoho modules and automation is available on request.</p>
+    <p>Prepared by <a href="https://potomactech.net"><strong>Potomac Technologies, LLC</strong></a> · <a href="https://potomactech.net">potomactech.net</a></p>
+  </section>
+
+  <div class="colophon">
+    <span>Zoho CRM Integration for Elementor Forms · Setup guide · Version 1.0.0</span>
+    <span>Prepared by <a href="https://potomactech.net">Potomac Technologies, LLC</a> · potomactech.net</span>
+  </div>
+</div>
+</body>
+</html>
