@@ -13,6 +13,11 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class ZCEI_Submission {
 
+	/**
+	 * How long a saved record counts as existing without a Zoho search.
+	 */
+	const RECENT_SECONDS = 10 * MINUTE_IN_SECONDS;
+
 	/* ---------------------------------------------------------------------
 	 * Building the request
 	 * ------------------------------------------------------------------ */
@@ -425,7 +430,8 @@ class ZCEI_Submission {
 		}
 
 		$record_id = $result['id'];
-		$tags_ok   = false;
+		self::remember_record( $request, array_merge( $new_only, $record ), $record_id );
+		$tags_ok = false;
 		$note_ok   = false;
 		$attached  = 0;
 
@@ -515,14 +521,57 @@ class ZCEI_Submission {
 		if ( 'insert' === $request['mode'] ) {
 			return false;
 		}
+		$fields = self::match_fields( $request );
+		if ( empty( $fields ) ) {
+			return new WP_Error( 'zcei_no_match_fields', __( 'no duplicate check fields are set for this module', 'zoho-crm-elementor' ) );
+		}
+		$values = array_merge( $new_only, $request['record'] );
+
+		// Zoho's search can take a while to list a record that was just created, so a record this
+		// plugin saved moments ago counts as existing without asking Zoho.
+		$key = self::recent_key( $request['module'], $fields, $values );
+		if ( '' !== $key && get_transient( $key ) ) {
+			return true;
+		}
+		return $api->record_exists( $request['module'], $values, $fields );
+	}
+
+	/**
+	 * The Zoho fields that identify an existing record: the duplicate check fields, or Email
+	 * for Leads and Contacts.
+	 */
+	private static function match_fields( $request ) {
 		$fields = ! empty( $request['duplicate_check_fields'] ) ? $request['duplicate_check_fields'] : array();
 		if ( empty( $fields ) && in_array( $request['module'], array( 'Leads', 'Contacts' ), true ) ) {
 			$fields = array( 'Email' );
 		}
-		if ( empty( $fields ) ) {
-			return new WP_Error( 'zcei_no_match_fields', __( 'no duplicate check fields are set for this module', 'zoho-crm-elementor' ) );
+		return $fields;
+	}
+
+	/**
+	 * Cache key for "a record with these values was saved moments ago", or an empty string when
+	 * a match field has no value. Matching ignores letter case, as Zoho's duplicate check does.
+	 */
+	private static function recent_key( $module, $fields, $values ) {
+		$parts = array();
+		foreach ( $fields as $field ) {
+			$value = isset( $values[ $field ] ) && ! is_array( $values[ $field ] ) ? self::lower( trim( (string) $values[ $field ] ) ) : '';
+			if ( '' === $value ) {
+				return '';
+			}
+			$parts[] = $field . '=' . $value;
 		}
-		return $api->record_exists( $request['module'], array_merge( $new_only, $request['record'] ), $fields );
+		return $parts ? 'zcei_recent_' . md5( $module . '|' . implode( '|', $parts ) ) : '';
+	}
+
+	/**
+	 * Remember a saved record for a few minutes, until Zoho's search can find it.
+	 */
+	private static function remember_record( $request, $values, $record_id ) {
+		$key = self::recent_key( $request['module'], self::match_fields( $request ), $values );
+		if ( '' !== $key ) {
+			set_transient( $key, $record_id, self::RECENT_SECONDS );
+		}
 	}
 
 	/**
