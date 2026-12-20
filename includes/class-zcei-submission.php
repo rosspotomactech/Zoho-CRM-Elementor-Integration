@@ -7,8 +7,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Turns an Elementor form submission into a Zoho CRM request, and sends that request.
  *
  * A "request" is a plain array so it can be stored in the activity log and resent later:
- * module, mode, record, duplicate_check_fields, trigger, lar_id, tags, note, attachments,
- * form_name, post_id.
+ * module, mode, record, new_only_record, duplicate_check_fields, trigger, lar_id, tags, note,
+ * attachments, form_name, post_id. "new_only_record" holds the fields sent only when the
+ * submission creates a record (placeholder values and rows marked "only for new records").
  */
 class ZCEI_Submission {
 
@@ -93,7 +94,8 @@ class ZCEI_Submission {
 		$send_empty  = 'yes' === $get( 'zcei_send_empty', '' );
 
 		// 2. Field mapping.
-		$record = array();
+		$record   = array();
+		$new_only = array();
 		foreach ( (array) $get( 'zcei_field_map', array() ) as $map ) {
 			$zoho_field = isset( $map['zoho_field'] ) ? $map['zoho_field'] : '';
 			if ( '_custom' === $zoho_field || '' === $zoho_field ) {
@@ -117,9 +119,11 @@ class ZCEI_Submission {
 				}
 			}
 
-			$is_empty = is_array( $value ) ? ! array_filter( array_map( 'trim', array_map( 'strval', $value ) ), 'strlen' ) : '' === trim( (string) $value );
+			$is_empty      = is_array( $value ) ? ! array_filter( array_map( 'trim', array_map( 'strval', $value ) ), 'strlen' ) : '' === trim( (string) $value );
+			$from_fallback = false;
 			if ( $is_empty && isset( $map['fallback'] ) && '' !== trim( (string) $map['fallback'] ) ) {
-				$value = call_user_func( $replace, $map['fallback'] );
+				$value         = call_user_func( $replace, $map['fallback'] );
+				$from_fallback = true;
 			}
 
 			$type      = isset( $meta_fields[ $zoho_field ]['type'] ) ? $meta_fields[ $zoho_field ]['type'] : '';
@@ -130,7 +134,14 @@ class ZCEI_Submission {
 				}
 				continue;
 			}
-			$record[ $zoho_field ] = $converted;
+
+			// Placeholder values and rows marked "only for new records" are sent only when the
+			// submission creates a record, so they never replace data already in Zoho.
+			if ( $from_fallback || 'yes' === ( isset( $map['only_new'] ) ? $map['only_new'] : '' ) ) {
+				$new_only[ $zoho_field ] = $converted;
+			} else {
+				$record[ $zoho_field ] = $converted;
+			}
 		}
 
 		$owner = $get( 'zcei_owner', '' );
@@ -183,6 +194,7 @@ class ZCEI_Submission {
 			'module'                 => $module,
 			'mode'                   => 'insert' === $get( 'zcei_record_mode', 'upsert' ) ? 'insert' : 'upsert',
 			'record'                 => $record,
+			'new_only_record'        => $new_only,
 			'duplicate_check_fields' => self::split_list( $get( 'zcei_duplicate_fields', '' ) ),
 			'trigger'                => $triggers,
 			'lar_id'                 => trim( (string) $get( 'zcei_lar_id', '' ) ),
@@ -364,9 +376,27 @@ class ZCEI_Submission {
 			'request'   => $request,
 		);
 
+		// Fields marked "only for new records" (and placeholder values) are added only when no
+		// existing record matches, so they never replace data already in Zoho.
+		$record   = $request['record'];
+		$kept     = array();
+		$new_only = isset( $request['new_only_record'] ) && is_array( $request['new_only_record'] ) ? $request['new_only_record'] : array();
+		if ( $new_only ) {
+			$existing = self::has_existing_record( $api, $request, $new_only );
+			if ( true === $existing ) {
+				$kept = array_keys( $new_only );
+			} else {
+				$record = array_merge( $new_only, $record );
+				if ( is_wp_error( $existing ) ) {
+					/* translators: %s: error message */
+					$log_note = trim( $log_note . ' ' . sprintf( __( 'Could not check for an existing record (%s), so the fields for new records were sent.', 'zoho-crm-elementor' ), $existing->get_error_message() ) );
+				}
+			}
+		}
+
 		$result = $api->save_record(
 			$request['module'],
-			$request['record'],
+			$record,
 			array(
 				'mode'                   => $request['mode'],
 				'duplicate_check_fields' => $request['duplicate_check_fields'],
@@ -438,6 +468,10 @@ class ZCEI_Submission {
 		if ( $note_ok ) {
 			$details[] = __( 'note added', 'zoho-crm-elementor' );
 		}
+		if ( $kept ) {
+			/* translators: %s: comma-separated Zoho field names */
+			$details[] = sprintf( __( 'existing values kept for: %s', 'zoho-crm-elementor' ), implode( ', ', $kept ) );
+		}
 		if ( $attached > 0 ) {
 			/* translators: %d: number of files */
 			$details[] = sprintf( _n( '%d file attached', '%d files attached', $attached, 'zoho-crm-elementor' ), $attached );
@@ -468,6 +502,27 @@ class ZCEI_Submission {
 			'record_id' => $record_id,
 			'log_id'    => $log_id,
 		);
+	}
+
+	/**
+	 * Whether Zoho already has a record matching this submission, found with the same fields
+	 * Zoho uses to detect duplicates (the duplicate check fields, or Email for Leads and Contacts).
+	 *
+	 * @return bool|WP_Error True when a record matches. False when none does, or when the
+	 *                       submission always creates a new record.
+	 */
+	private static function has_existing_record( $api, $request, $new_only ) {
+		if ( 'insert' === $request['mode'] ) {
+			return false;
+		}
+		$fields = ! empty( $request['duplicate_check_fields'] ) ? $request['duplicate_check_fields'] : array();
+		if ( empty( $fields ) && in_array( $request['module'], array( 'Leads', 'Contacts' ), true ) ) {
+			$fields = array( 'Email' );
+		}
+		if ( empty( $fields ) ) {
+			return new WP_Error( 'zcei_no_match_fields', __( 'no duplicate check fields are set for this module', 'zoho-crm-elementor' ) );
+		}
+		return $api->record_exists( $request['module'], array_merge( $new_only, $request['record'] ), $fields );
 	}
 
 	/**
