@@ -1,6 +1,6 @@
 # Zoho CRM Integration for Elementor Forms
 
-**Version:** 1.1.0
+**Version:** 1.1.1
 
 **Tested up to:** WordPress 7.1.5
 
@@ -135,7 +135,7 @@ When **Existing records** is set to **Update the existing record**, every mapped
 
 Before saving, the plugin searches Zoho for an existing record using the **Duplicate check fields**, or Email for Leads and Contacts. Other modules need **Duplicate check fields** set for these two settings to take effect. If the search fails, the fields are sent as they would be for a new record, and the activity log entry says so. The search is skipped when no mapping uses either setting, and when **Existing records** is **Always create a new record**.
 
-Zoho's search may lag behind a record created moments earlier, so a second submission from the same person immediately after the first could still be treated as new.
+Zoho's search can take a while to list a record that was just created, so the plugin also remembers each record it saves for 10 minutes and treats it as existing during that time. If the lead is deleted in Zoho within those 10 minutes, a new submission from the same person is treated as existing and Zoho may reject it for a missing required field. The failure appears in the activity log.
 
 ### Conditions and conditional tags
 
