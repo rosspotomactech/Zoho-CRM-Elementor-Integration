@@ -549,6 +549,44 @@ class ZCEI_API {
 		);
 	}
 
+	/**
+	 * Whether a record already matches every one of the given field values.
+	 *
+	 * @param string $module Module API name.
+	 * @param array  $values Zoho API name => value, e.g., the record about to be saved.
+	 * @param array  $fields Zoho API names to match on, e.g., array( 'Email' ).
+	 * @return bool|WP_Error False when a match field has no value, because Zoho then creates a new record.
+	 */
+	public function record_exists( $module, $values, $fields ) {
+		$parts = array();
+		foreach ( (array) $fields as $field ) {
+			$value = isset( $values[ $field ] ) && ! is_array( $values[ $field ] ) ? trim( (string) $values[ $field ] ) : '';
+			if ( '' === $value ) {
+				return false;
+			}
+			$parts[] = '(' . $field . ':equals:' . addcslashes( $value, '\\()' ) . ')';
+		}
+		if ( empty( $parts ) ) {
+			return false;
+		}
+
+		$response = $this->request(
+			'GET',
+			rawurlencode( $module ) . '/search',
+			array(
+				'query' => array(
+					'criteria' => count( $parts ) > 1 ? '(' . implode( 'and', $parts ) . ')' : $parts[0],
+					'per_page' => 1,
+				),
+			)
+		);
+		if ( is_wp_error( $response ) ) {
+			return $response;
+		}
+		// Zoho answers 204 with no body when nothing matches.
+		return ! empty( $response['body']['data'] );
+	}
+
 	public function add_tags( $module, $record_id, $tags ) {
 		$tags = array_values( array_filter( array_map( 'trim', (array) $tags ), 'strlen' ) );
 		if ( empty( $tags ) ) {

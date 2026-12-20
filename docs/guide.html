@@ -134,7 +134,7 @@
     <h1>Zoho CRM Integration for Elementor Forms</h1>
     <p class="doc-subtitle">Connecting Zoho CRM, configuring form actions, and monitoring submissions</p>
     <dl class="cover-meta">
-      <div><dt>Plugin version</dt><dd>1.0.0</dd></div>
+      <div><dt>Plugin version</dt><dd>1.1.0</dd></div>
       <div><dt>Date</dt><dd>December 7, 2026</dd></div>
       <div><dt>Applies to</dt><dd>WordPress with Elementor Pro</dd></div>
       <div><dt>Prepared by</dt><dd><a href="https://potomactech.net">Potomac Technologies, LLC</a></dd></div>
@@ -287,6 +287,7 @@
             <li>Select where the value comes from in <b>Value from</b>.</li>
             <li>Enter the <b>Form field ID</b>, the fixed value, or the submission detail.</li>
             <li>Optionally, enter a <b>Value when empty</b>.</li>
+            <li>Optionally, turn on <b>Only for new records</b>.</li>
           </ol>
           <table>
             <thead><tr><th>Value from</th><th>Use</th></tr></thead>
@@ -301,6 +302,11 @@
       <div class="callout">
         <span class="callout-label">Required Zoho fields</span>
         <p>Zoho rejects a record that lacks a required field, e.g., Last Name for Leads and Contacts. Map every field marked with an asterisk. When the form field is optional, enter a <b>Value when empty</b> such as "Not provided".</p>
+      </div>
+      <div class="callout">
+        <span class="callout-label">Preserving existing Zoho data</span>
+        <p>When <b>Existing records</b> is set to <b>Update the existing record</b>, each mapped field that has a value replaces the value stored in Zoho. Blank form fields are skipped. A <b>Value when empty</b> is sent only when the submission creates a new record, so a placeholder never replaces data already in Zoho. Turn on <b>Only for new records</b> for any other row that must not replace an existing value, e.g., a fixed Company value of "School".</p>
+        <p>Before saving, the plugin searches Zoho for an existing record using the <b>Duplicate check fields</b>, or Email for Leads and Contacts. Other modules require <b>Duplicate check fields</b> for these settings to take effect. If the search fails, the fields are sent as for a new record, and the activity log entry records the reason.</p>
       </div>
       <p>Values are converted to the Zoho field's type automatically. Checkbox selections become multi-select picklist values, "1,250" becomes a number, and dates are sent in Zoho's format. Picklist values must match an option that exists in Zoho.</p>
     </section>
@@ -470,7 +476,7 @@
   </section>
 
   <div class="colophon">
-    <span>Zoho CRM Integration for Elementor Forms · Setup guide · Version 1.0.0</span>
+    <span>Zoho CRM Integration for Elementor Forms · Setup guide · Version 1.1.0</span>
     <span>Prepared by <a href="https://potomactech.net">Potomac Technologies, LLC</a> · potomactech.net</span>
   </div>
 </div>

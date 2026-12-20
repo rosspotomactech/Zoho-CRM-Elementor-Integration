@@ -257,10 +257,20 @@ class ZCEI_Elementor_Action extends Action_Base {
 				'type'        => Controls_Manager::TEXT,
 				'ai'          => array( 'active' => false ),
 				'placeholder' => 'e.g., Not provided',
-				'description' => __( 'Optional. Sent when the source is blank, e.g., for a Zoho field that is required but optional on the form.', 'zoho-crm-elementor' ),
+				'description' => __( 'Optional. Sent when the source is blank, e.g., for a Zoho field that is required but optional on the form. Used only when the submission creates a new record, so it never replaces data already in Zoho.', 'zoho-crm-elementor' ),
 				'condition'   => array(
 					'source!' => 'static',
 				),
+			)
+		);
+		$map->add_control(
+			'only_new',
+			array(
+				'label'        => __( 'Only for new records', 'zoho-crm-elementor' ),
+				'type'         => Controls_Manager::SWITCHER,
+				'return_value' => 'yes',
+				'default'      => '',
+				'description'  => __( 'Sends this field only when the submission creates a new record, so it never replaces data already in Zoho. Works with "Update the existing record".', 'zoho-crm-elementor' ),
 			)
 		);
 
@@ -282,7 +292,7 @@ class ZCEI_Elementor_Action extends Action_Base {
 						'form_field_id' => 'email',
 					),
 				),
-				'title_field' => '{{ "_custom" === zoho_field ? zoho_field_custom : zoho_field }} &larr; {{ "form_field" === source ? form_field_id : ( "static" === source ? \'"\' + static_value + \'"\' : meta_key ) }}',
+				'title_field' => '{{ "_custom" === zoho_field ? zoho_field_custom : zoho_field }} &larr; {{ "form_field" === source ? form_field_id : ( "static" === source ? \'"\' + static_value + \'"\' : meta_key ) }}{{ "yes" === only_new ? " (new records only)" : "" }}',
 			)
 		);
 

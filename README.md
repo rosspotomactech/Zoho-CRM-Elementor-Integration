@@ -1,6 +1,6 @@
 # Zoho CRM Integration for Elementor Forms
 
-**Version:** 1.0.1
+**Version:** 1.1.0
 
 **Tested up to:** WordPress 7.1.5
 
@@ -24,7 +24,7 @@ A step-by-step setup guide with screenshots is available as a [PDF](docs/guide.p
 * **Any Zoho module:** Leads, Contacts, Accounts, Deals and any other module, including custom modules, that the Zoho API allows records to be created in.
 * **Create or update:** Updates the existing record when the email address (or another duplicate check field) is already in Zoho, or always creates a new record.
 * **Field dropdowns:** Loads each module's fields from Zoho into the Elementor editor. Required fields are marked, and read-only fields are left out.
-* **Flexible mapping:** Each Zoho field can take a form field, a fixed value, or a submission detail (page URL, page title, form name, date, visitor IP address, browser, or all fields as text), with an optional value to use when the source is blank.
+* **Flexible mapping:** Each Zoho field can take a form field, a fixed value, or a submission detail (page URL, page title, form name, date, visitor IP address, browser, or all fields as text), with an optional value to use when the source is blank. Placeholder values, and any row marked **Only for new records**, are sent only when the submission creates a record, so they never replace data already in Zoho.
 * **Automatic type conversion:** Values are converted to the Zoho field's type, including multi-select picklists (checkboxes), numbers, currency, dates, date-times, booleans and lookups.
 * **Tags:** Adds fixed tags to every record and conditional tags based on the visitor's answers (e.g., when "Role" contains "Teacher", add the "Teacher" tag). Tags that do not exist yet are created by Zoho.
 * **Send conditions:** Sends every submission, or only when all or any of a set of conditions match.
@@ -115,7 +115,7 @@ A field's ID is shown in the Elementor editor under the field's **Advanced** tab
 | **Zoho module** | The module the record is created in, e.g., Leads or Contacts. |
 | **Existing records** | **Update the existing record** (recommended) or **Always create a new record**. |
 | **Duplicate check fields** | Optional. Comma-separated Zoho API names used to find an existing record. Leave blank to use the module's unique fields (Email for Leads and Contacts). |
-| **Field mapping** | One row per Zoho field. Each row takes its value from a form field, a fixed value or a submission detail, with an optional **Value when empty**. |
+| **Field mapping** | One row per Zoho field. Each row takes its value from a form field, a fixed value or a submission detail, with an optional **Value when empty** and an optional **Only for new records** switch (see below). |
 | **Tags for every submission** | Comma-separated tags added to every record from this form. |
 | **Conditional tags** | Rules of the form "if field *X* (equals, contains, ...) value *Y*, add tags *Z*". |
 | **Send to Zoho** | **For every submission**, **Only when all conditions match** or **Only when any condition matches**. |
@@ -125,6 +125,17 @@ A field's ID is shown in the Elementor editor under the field's **Advanced** tab
 | **Add a note to the record** | Adds a note with a title and content. `[all-fields]` lists every submitted field. `[field id="..."]` inserts one field. |
 | **Attach uploaded files** | Comma-separated IDs of File Upload fields whose files are attached to the record. Set each upload field's **Attachment Type** to **Attach as link**, so the file is stored on the server long enough to be uploaded. |
 | **Clear Zoho fields left blank** | Off by default: blank form fields are skipped, so existing Zoho data is never erased when a record is updated. |
+
+### Keeping existing Zoho data
+
+When **Existing records** is set to **Update the existing record**, every mapped field that has a value replaces what is already in Zoho. Blank form fields are skipped, so they never erase existing data. Two settings stop placeholder values from replacing real data:
+
+* **Value when empty:** Sent only when the submission creates a new record. When the form field is blank and the visitor is already in Zoho, the field is left as it is.
+* **Only for new records:** Turn this on for a mapping row (e.g., a fixed Company value of "School") to send that field only when a new record is created. A visitor who is already in Zoho keeps their existing value.
+
+Before saving, the plugin searches Zoho for an existing record using the **Duplicate check fields**, or Email for Leads and Contacts. Other modules need **Duplicate check fields** set for these two settings to take effect. If the search fails, the fields are sent as they would be for a new record, and the activity log entry says so. The search is skipped when no mapping uses either setting, and when **Existing records** is **Always create a new record**.
+
+Zoho's search may lag behind a record created moments earlier, so a second submission from the same person immediately after the first could still be treated as new.
 
 ### Conditions and conditional tags
 
